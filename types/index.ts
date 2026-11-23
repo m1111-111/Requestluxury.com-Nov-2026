@@ -14,7 +14,8 @@ export type LeadType =
   | 'deal_room_unlock'
   | 'b2b_web_build'
   | 'education_concierge'
-  | 'concierge_service';
+  | 'concierge_service'
+  | 'stay_enquiry';
 
 export type SpecValue = string | number | boolean | null;
 export type Specs = Record<string, SpecValue>;
@@ -61,6 +62,10 @@ export interface Listing {
   moderation_status: ModerationStatus;
   is_showcase: boolean;
   deal_room_preview: DealRoomTeaser[];
+  /** Days a paid hold deposit keeps the item off the market on RequestLuxury (1-60). */
+  hold_period_days: number;
+  /** Set once the auction has been closed and its result frozen in auction_results. */
+  auction_closed_at: string | null;
   created_at: string;
   updated_at: string;
   dealer?: PublicDealer | null;
@@ -193,7 +198,7 @@ export interface Payment {
   buyer_email: string | null;
   amount_total: number;
   currency: string;
-  status: 'pending' | 'paid' | 'failed' | 'expired' | 'refunded';
+  status: PaymentStatus;
   created_at: string;
 }
 
@@ -218,6 +223,163 @@ export interface AuctionState {
   my_paddle: string | null;
   i_am_highest: boolean;
   recent_bids: AuctionBid[];
+  /** True once the lot has been closed and its result frozen. */
+  closed: boolean;
+  outcome: AuctionOutcome | null;
+  is_showcase: boolean;
+  i_am_winner: boolean;
+  /** The fields below are set for the winner only, otherwise null. */
+  invoice_number: string | null;
+  settlement_status: AuctionResultStatus | null;
+  premium_usd: number | null;
+  vat_usd: number | null;
+  total_usd: number | null;
+  payment_due_at: string | null;
+}
+
+export type AuctionOutcome = 'sold' | 'reserve_not_met' | 'no_bids' | 'void';
+export type AuctionResultStatus = 'awaiting_payment' | 'paid' | 'reserve_not_met' | 'no_bids' | 'cancelled';
+export type MyBidStatus = 'leading' | 'outbid' | 'won' | 'reserve_not_met' | 'lost' | 'void';
+
+/** One row of my_bids(). */
+export interface MyBid {
+  listing_id: string;
+  title: string;
+  slug: string;
+  image: string | null;
+  current_highest_bid_usd: number;
+  auction_end_time: string | null;
+  my_highest_bid_usd: number;
+  paddle: string;
+  i_am_highest: boolean;
+  is_showcase: boolean;
+  has_reserve: boolean;
+  reserve_met: boolean;
+  ended: boolean;
+  closed: boolean;
+  status: MyBidStatus;
+  invoice_number: string | null;
+  payment_status: 'awaiting_payment' | 'paid' | null;
+  payment_due_at: string | null;
+}
+
+/** A frozen auction result, as returned by close_auction() and close_due_auctions(). */
+export interface ClosedLot {
+  result_id: string;
+  listing_id: string | null;
+  slug: string | null;
+  title: string;
+  is_showcase: boolean;
+  outcome: AuctionOutcome;
+  status: AuctionResultStatus;
+  already_closed: boolean;
+  winner_id: string | null;
+  winner_email: string | null;
+  winner_name: string | null;
+  winner_paddle: string | null;
+  hammer_price_usd: number;
+  premium_rate: number;
+  premium_usd: number;
+  vat_rate: number;
+  vat_usd: number;
+  total_usd: number;
+  invoice_number: string | null;
+  payment_due_at: string | null;
+  closed_at: string;
+}
+
+export interface PendingNotice extends ClosedLot {
+  winner_notice_due: boolean;
+  admin_notice_due: boolean;
+}
+
+export interface Invoice {
+  invoice_number: string;
+  issued_at: string;
+  payment_due_at: string;
+  status: AuctionResultStatus;
+  listing: { id: string | null; title: string; slug: string | null };
+  buyer: { name: string | null; email: string | null; paddle: string | null };
+  hammer_price_usd: number;
+  premium_rate: number;
+  premium_usd: number;
+  vat_rate: number;
+  vat_usd: number;
+  total_usd: number;
+  paid_at: string | null;
+}
+
+export interface ListingAvailability {
+  status: 'available' | 'reserved' | 'sold';
+  reserved_until: string | null;
+}
+
+export interface AvailabilityResponse extends ListingAvailability {
+  fee_vat_rate: number;
+}
+
+export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'expired' | 'refunded';
+export type StripeEventClaim = 'process' | 'done' | 'busy';
+
+export interface ReserveResult {
+  hold_id: string;
+  expires_at: string | null;
+  created_at: string;
+  existing: boolean;
+  stripe_session_id: string | null;
+}
+
+export interface HoldSettlement {
+  hold_id: string | null;
+  status: 'active' | 'released' | 'converted' | null;
+  conflict: boolean;
+}
+
+export interface CheckoutApplyResult {
+  ignored: boolean;
+  payment_id: string | null;
+  kind: string | null;
+  listing_id: string | null;
+  listing_title: string | null;
+  previous_status: PaymentStatus | null;
+  status: PaymentStatus | null;
+  changed: boolean;
+  hold: HoldSettlement | null;
+  needs_attention: string | null;
+}
+
+export interface AdminMoneyAttention {
+  payments: {
+    id: string;
+    stripe_session_id: string;
+    kind: string;
+    listing_title: string | null;
+    amount_total: number;
+    currency: string;
+    needs_attention: string;
+    created_at: string;
+  }[];
+  holds: {
+    id: string;
+    listing_id: string;
+    listing_title: string;
+    kind: string;
+    buyer_email: string;
+    expires_at: string | null;
+    deposit_paid_at: string | null;
+    payment_pending_at: string | null;
+    bank_transfer_overdue: boolean;
+  }[];
+  results: {
+    id: string;
+    listing_title: string;
+    invoice_number: string | null;
+    winner_email: string | null;
+    total_usd: number;
+    payment_due_at: string | null;
+    overdue: boolean;
+    backfilled: boolean;
+  }[];
 }
 
 export interface LeadReceipt {
