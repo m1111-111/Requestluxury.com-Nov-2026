@@ -45,6 +45,11 @@ const securityHeaders = [
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), browsing-topics=()' },
 ];
 
+// Search engines are kept out unless indexing is switched on. This file cannot import
+// lib/seo.ts, so it repeats the exact check made by isIndexingAllowed() there.
+const indexingAllowed = process.env.NEXT_PUBLIC_ALLOW_INDEXING === 'true';
+if (!indexingAllowed) securityHeaders.push({ key: 'X-Robots-Tag', value: 'noindex, nofollow' });
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
