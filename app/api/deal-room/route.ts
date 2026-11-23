@@ -1,8 +1,9 @@
 import { NextResponse, after } from 'next/server';
 import { leadNotificationEmail, sendEmail } from '@/lib/email';
-import { clientIp, rateLimit } from '@/lib/rate-limit';
+import { TOO_MANY_REQUESTS, isConnectionError } from '@/lib/leads';
+import { checkRateLimit, clientIp } from '@/lib/rate-limit';
+import { getWriteClient } from '@/lib/supabase/actor';
 import { getPublicClient } from '@/lib/supabase/public';
-import { createServerSupabase } from '@/lib/supabase/server';
 import { cleanText, isEmail, isUuid, readJson } from '@/lib/validation';
 import type { DealRoomDoc } from '@/types';
 
@@ -23,8 +24,9 @@ interface UnlockResult {
  * document links never reach the browser before the lead exists.
  */
 export async function POST(request: Request) {
-  if (!rateLimit(`dealroom:${clientIp(request)}`, 8, 60_000)) {
-    return NextResponse.json({ error: 'Too many requests. Please wait a moment and try again.' }, { status: 429 });
+  const ip = clientIp(request);
+  if (!(await checkRateLimit(`dealroom:ip:${ip}`, 8, 60)) || !(await checkRateLimit(`dealroom-hour:ip:${ip}`, 30, 3600))) {
+    return NextResponse.json({ error: TOO_MANY_REQUESTS }, { status: 429 });
   }
   const body = await readJson(request);
   if (!body || !isUuid(body.listing_id)) return NextResponse.json({ error: 'Invalid request.' }, { status: 400 });
@@ -36,22 +38,34 @@ export async function POST(request: Request) {
   if (!isEmail(email)) return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400 });
   if (phone.replace(/\D/g, '').length < 6) return NextResponse.json({ error: 'Please enter a phone number we can verify you on.' }, { status: 400 });
 
-  const supabase = (await createServerSupabase()) ?? getPublicClient();
+  // Written as the signed-in member, or through the service client for a visitor.
+  const supabase = (await getWriteClient())?.client ?? null;
   if (!supabase) return NextResponse.json({ error: 'The deal room is not connected yet.' }, { status: 503 });
 
-  const { data, error } = await supabase.rpc('unlock_deal_room', {
+  const { data, error, status } = await supabase.rpc('unlock_deal_room', {
     p_listing_id: body.listing_id,
     p_buyer_name: name,
     p_buyer_email: email,
     p_buyer_phone: phone,
   });
   if (error || !data) {
-    console.error(`[deal-room] unlock failed: ${error?.message ?? 'no data'}`);
+    console.error(`[deal-room] unlock failed: ${error?.code ?? ''} ${error?.message ?? 'no data'}`);
+    if (error?.code === 'PT429') return NextResponse.json({ error: TOO_MANY_REQUESTS }, { status: 429 });
+    if (isConnectionError(error, status)) {
+      return NextResponse.json(
+        { error: 'The deal room is briefly unavailable. Please try again in a few minutes.' },
+        { status: 503, headers: { 'Retry-After': '120' } },
+      );
+    }
+    if (error?.code === '22023') return NextResponse.json({ error: 'This listing is not available.' }, { status: 400 });
     return NextResponse.json({ error: 'We could not open the deal room. Please try again.' }, { status: 500 });
   }
   const result = data as UnlockResult;
 
-  const { data: listing } = await supabase.from('listings').select('title,slug').eq('id', body.listing_id).maybeSingle();
+  const publicClient = getPublicClient();
+  const { data: listing } = publicClient
+    ? await publicClient.from('listings').select('title,slug').eq('id', body.listing_id).maybeSingle()
+    : { data: null };
   after(() =>
     sendEmail(
       leadNotificationEmail(

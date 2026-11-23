@@ -3,9 +3,9 @@ import { isVertical } from '@/lib/constants';
 import { dealerApplicationEmail, sendEmail } from '@/lib/email';
 import { getRates } from '@/lib/fx';
 import { importFromFile, type ImportResult } from '@/lib/importer';
-import { clientIp, rateLimit } from '@/lib/rate-limit';
-import { getPublicClient } from '@/lib/supabase/public';
-import { createServerSupabase } from '@/lib/supabase/server';
+import { TOO_MANY_REQUESTS, isConnectionError } from '@/lib/leads';
+import { checkRateLimit, clientIp } from '@/lib/rate-limit';
+import { getWriteClient } from '@/lib/supabase/actor';
 import { cleanText, isEmail, isHttpsUrl } from '@/lib/validation';
 
 export const runtime = 'nodejs';
@@ -18,7 +18,7 @@ const MAX_FILE_BYTES = 2_000_000;
  * The dealer and any valid listings are created together, all pending review.
  */
 export async function POST(request: Request) {
-  if (!rateLimit(`apply:${clientIp(request)}`, 4, 10 * 60_000)) {
+  if (!(await checkRateLimit(`apply:ip:${clientIp(request)}`, 4, 600))) {
     return NextResponse.json({ error: 'Too many applications from this connection. Please try again later.' }, { status: 429 });
   }
 
@@ -68,15 +68,23 @@ export async function POST(request: Request) {
     });
   }
 
-  const supabase = (await createServerSupabase()) ?? getPublicClient();
+  // Written as the signed-in member, or through the service client for a visitor.
+  const supabase = (await getWriteClient())?.client ?? null;
   if (!supabase) return NextResponse.json({ error: 'Applications are not connected yet. Please email us instead.' }, { status: 503 });
 
-  const { data, error } = await supabase.rpc('submit_dealer_application', {
+  const { data, error, status } = await supabase.rpc('submit_dealer_application', {
     p_application: application,
     p_listings: imported.valid,
   });
   if (error || !data) {
-    console.error(`[dealers/apply] ${error?.message ?? 'no data'}`);
+    console.error(`[dealers/apply] ${error?.code ?? ''} ${error?.message ?? 'no data'}`);
+    if (error?.code === 'PT429') return NextResponse.json({ error: TOO_MANY_REQUESTS }, { status: 429 });
+    if (isConnectionError(error, status)) {
+      return NextResponse.json(
+        { error: 'Applications are briefly unavailable. Please try again in a few minutes.' },
+        { status: 503, headers: { 'Retry-After': '120' } },
+      );
+    }
     return NextResponse.json({ error: 'We could not submit your application. Please check the details and try again.' }, { status: 500 });
   }
   const result = data as { dealer_id: string; slug: string; listings_received: number };

@@ -1,22 +1,26 @@
 import { NextResponse, after } from 'next/server';
 import { SITE } from '@/lib/constants';
-import { metadataDetails, parseLeadInput, sendLeadEmails, submitLead } from '@/lib/leads';
-import { clientIp, rateLimit } from '@/lib/rate-limit';
+import { TOO_MANY_REQUESTS, metadataDetails, parseLeadInput, sendLeadEmails, submitLead } from '@/lib/leads';
+import { checkRateLimit, clientIp } from '@/lib/rate-limit';
 import { getPublicClient } from '@/lib/supabase/public';
-import { createServerSupabase } from '@/lib/supabase/server';
 import { readJson, whatsappDigits } from '@/lib/validation';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+function tooMany() {
+  return NextResponse.json({ error: TOO_MANY_REQUESTS }, { status: 429 });
+}
+
 /**
  * Registers a lead from any public form (asset enquiry, WhatsApp click, charter,
  * sourcing, concierge). Responds with the protected reference and, for WhatsApp
- * enquiries, a ready-to-open wa.me link.
+ * enquiries, a ready-to-open wa.me link. Stay enquiries have their own route.
  */
 export async function POST(request: Request) {
-  if (!rateLimit(`leads:${clientIp(request)}`, 10, 60_000)) {
-    return NextResponse.json({ error: 'Too many requests. Please wait a moment and try again.' }, { status: 429 });
+  const ip = clientIp(request);
+  if (!(await checkRateLimit(`leads:ip:${ip}`, 10, 60)) || !(await checkRateLimit(`leads-hour:ip:${ip}`, 30, 3600))) {
+    return tooMany();
   }
 
   const body = await readJson(request);
@@ -25,22 +29,37 @@ export async function POST(request: Request) {
   if (typeof body.website === 'string' && body.website.trim() !== '') {
     return NextResponse.json({ error: 'Invalid request.' }, { status: 400 });
   }
+  if (body.lead_type === 'stay_enquiry') {
+    return NextResponse.json({ error: 'Please use the stays enquiry form.' }, { status: 400 });
+  }
 
   const parsed = parseLeadInput(body);
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
   const input = parsed.input;
 
-  const supabase = (await createServerSupabase()) ?? getPublicClient();
-  const result = await submitLead(input, supabase);
-  if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
+  if (input.leadType === 'whatsapp_click' && !(await checkRateLimit(`wa:ip:${ip}`, 10, 3600))) {
+    return tooMany();
+  }
+
+  // Written as the signed-in member, or through the service client for a visitor.
+  const result = await submitLead(input);
+  if (!result.ok) {
+    const headers = result.status === 503 ? { 'Retry-After': '120' } : undefined;
+    return NextResponse.json({ error: result.error }, { status: result.status, headers });
+  }
   const receipt = result.receipt;
 
   let listing: { title: string; slug: string } | null = null;
-  if (input.listingId && supabase) {
-    const { data } = await supabase.from('listings').select('title,slug').eq('id', input.listingId).maybeSingle();
+  const publicClient = getPublicClient();
+  if (input.listingId && publicClient) {
+    const { data } = await publicClient.from('listings').select('title,slug').eq('id', input.listingId).maybeSingle();
     listing = (data as { title: string; slug: string } | null) ?? null;
   }
   const listingUrl = listing ? `${SITE.url}/listing/${listing.slug}` : null;
+
+  // The lead is registered and the desk notified either way; the buyer's
+  // confirmation is limited per address so the form cannot be used to send mail.
+  const confirmToBuyer = input.leadType !== 'whatsapp_click' && (await checkRateLimit(`confirm:email:${input.email}`, 3, 86400));
 
   after(() =>
     sendLeadEmails(
@@ -55,7 +74,7 @@ export async function POST(request: Request) {
         listingUrl,
         details: metadataDetails(input.metadata),
       },
-      { confirmToBuyer: input.leadType !== 'whatsapp_click' },
+      { confirmToBuyer },
     ),
   );
 
