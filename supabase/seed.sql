@@ -339,6 +339,14 @@ on conflict (slug) do update set
   reserve_price_usd = excluded.reserve_price_usd, is_featured = excluded.is_featured,
   moderation_status = excluded.moderation_status, is_showcase = excluded.is_showcase;
 
+-- Showcase lots are illustrative and never take bids. On a re-run, clear any
+-- demo bids and results on them and reset their counters (showcase rows only).
+delete from public.auction_bids b using public.listings l where l.id = b.listing_id and l.is_showcase;
+delete from public.auction_results r using public.listings l where l.id = r.listing_id and l.is_showcase;
+update public.listings
+   set current_highest_bid_usd = 0, bid_count = 0, auction_closed_at = null
+ where is_showcase and (current_highest_bid_usd <> 0 or bid_count <> 0 or auction_closed_at is not null);
+
 -- ----------------------------------------------------------------------------
 -- House sponsor banners (RequestLuxury's own concierge desks)
 -- ----------------------------------------------------------------------------
