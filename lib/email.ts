@@ -2,6 +2,23 @@ import { Resend } from 'resend';
 import type { Lead, LeadReceipt, LeadType } from '@/types';
 import { FEES, LEAD_TYPE_LABELS, SITE } from './constants';
 import { escapeHtml, formatDate } from './format';
+import { getServiceClient } from './supabase/service';
+
+/** Every kind of email the site sends; stored in email_log.template. */
+export type EmailTemplate =
+  | 'lead_notification'
+  | 'lead_confirmation'
+  | 'registration_certificate'
+  | 'dealer_application'
+  | 'payment_notification'
+  | 'auction_won'
+  | 'auction_reserve_not_met'
+  | 'auction_admin_summary'
+  | 'payment_conflict'
+  | 'stay_enquiry_confirmation'
+  | 'mfa_factor_added'
+  | 'ops_alert'
+  | 'other';
 
 export interface EmailMessage {
   to: string | string[];
@@ -10,6 +27,10 @@ export interface EmailMessage {
   text: string;
   replyTo?: string;
   cc?: string[];
+  /** Recorded in email_log; 'other' when not set. */
+  template?: EmailTemplate;
+  /** The record the email is about, for example { type: 'lead', id }. */
+  related?: { type: string; id: string };
 }
 
 export interface EmailResult {
@@ -19,6 +40,11 @@ export interface EmailResult {
   error?: string;
 }
 
+type EmailLogStatus = 'sent' | 'logged_only' | 'failed' | 'skipped';
+
+/** How long the email_log write may take before it is abandoned. */
+const EMAIL_LOG_TIMEOUT_MS = 3000;
+
 export function adminEmail(): string {
   return process.env.ADMIN_EMAIL || SITE.conciergeEmail;
 }
@@ -27,21 +53,61 @@ function fromAddress(): string {
   return process.env.EMAIL_FROM || `RequestLuxury Concierge <${SITE.conciergeEmail}>`;
 }
 
+function recipients(message: EmailMessage): string {
+  return [message.to, message.cc ?? []].flat().join(', ');
+}
+
 /**
- * Sends through Resend. Without RESEND_API_KEY the message is printed to the server
- * log, so every flow keeps working before email is configured.
+ * Records one row in email_log (recipients, subject and outcome; never the body).
+ * Best effort with the service client: a missing key or a slow or failing database
+ * never makes sendEmail fail. ops_alert emails are not recorded, because they are sent
+ * when the database is the thing that is down.
+ */
+async function logEmail(message: EmailMessage, status: EmailLogStatus, providerId: string | null, error: string | null): Promise<void> {
+  const template = message.template ?? 'other';
+  if (template === 'ops_alert') return;
+  try {
+    const supabase = getServiceClient();
+    if (!supabase) return;
+    const { error: insertError } = await supabase
+      .from('email_log')
+      .insert({
+        template,
+        to_email: recipients(message).slice(0, 1000),
+        subject: message.subject.slice(0, 300),
+        status,
+        provider_id: providerId,
+        error: error ? error.slice(0, 1000) : null,
+        related_type: message.related ? message.related.type.slice(0, 40) : null,
+        related_id: message.related ? message.related.id.slice(0, 120) : null,
+      })
+      .abortSignal(AbortSignal.timeout(EMAIL_LOG_TIMEOUT_MS));
+    if (insertError) console.warn(`[email] Could not record "${template}" in email_log: ${insertError.message}`);
+  } catch (caught) {
+    console.warn(`[email] Could not record "${template}" in email_log: ${caught instanceof Error ? caught.message : 'unknown error'}`);
+  }
+}
+
+/**
+ * Sends through Resend. Without RESEND_API_KEY only the template, recipients and
+ * subject are printed to the server log (never the body, which holds buyers'
+ * details), so every flow keeps working before email is configured. Every message
+ * except ops_alert is recorded in email_log.
  */
 export async function sendEmail(message: EmailMessage): Promise<EmailResult> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
     console.info(
-      `[email:console-fallback] RESEND_API_KEY is not set. To: ${[message.to].flat().join(', ')} | Subject: ${message.subject}\n${message.text}`,
+      `[email:console-fallback] RESEND_API_KEY is not set. Template: ${message.template ?? 'other'} | To: ${recipients(message)} | Subject: ${message.subject}`,
     );
+    await logEmail(message, 'logged_only', null, null);
     return { ok: true, delivered: false };
   }
+  let result: EmailResult;
+  let providerId: string | null = null;
   try {
     const resend = new Resend(apiKey);
-    const { error } = await resend.emails.send({
+    const { data, error } = await resend.emails.send({
       from: fromAddress(),
       to: message.to,
       subject: message.subject,
@@ -52,14 +118,18 @@ export async function sendEmail(message: EmailMessage): Promise<EmailResult> {
     });
     if (error) {
       console.error(`[email] Resend rejected "${message.subject}": ${error.message}`);
-      return { ok: false, delivered: false, error: error.message };
+      result = { ok: false, delivered: false, error: error.message };
+    } else {
+      providerId = data?.id ?? null;
+      result = { ok: true, delivered: true };
     }
-    return { ok: true, delivered: true };
   } catch (error) {
     const reason = error instanceof Error ? error.message : 'unknown error';
     console.error(`[email] Failed to send "${message.subject}": ${reason}`);
-    return { ok: false, delivered: false, error: reason };
+    result = { ok: false, delivered: false, error: reason };
   }
+  await logEmail(message, result.ok ? 'sent' : 'failed', providerId, result.error ?? null);
+  return result;
 }
 
 // ── Templates ────────────────────────────────────────────────────────────────
@@ -147,6 +217,8 @@ export function leadNotificationEmail(receipt: LeadReceipt, context: LeadEmailCo
     subject: `[${receipt.reference}] ${LEAD_TYPE_LABELS[context.leadType]}${context.listingTitle ? ` · ${context.listingTitle}` : ''}`,
     html: layout(heading, rows(pairs) + button('Open in admin', `${SITE.url}/admin/leads`)),
     text: `${heading}\n\n${plain(pairs)}\n\n${SITE.url}/admin/leads`,
+    template: 'lead_notification',
+    related: { type: 'lead', id: receipt.id },
   };
 }
 
@@ -175,6 +247,56 @@ export function leadConfirmationEmail(receipt: LeadReceipt, context: LeadEmailCo
     subject,
     html: layout('Your request is registered', body),
     text: `Thank you, ${context.name}. Your request has been registered.\n\n${plain(pairs)}\n\nA specialist will reply personally, normally within one business day.\n\nRequestLuxury Concierge\n${SITE.conciergeEmail}`,
+    template: 'lead_confirmation',
+    related: { type: 'lead', id: receipt.id },
+  };
+}
+
+/** The notice shown on /stays and in the stay enquiry confirmation (spec 2.11). */
+export const STAY_ENQUIRY_NOTICE =
+  'This is an enquiry, not a booking. Nothing is reserved until the operator confirms it in writing. RequestLuxury does not take payment for stays.';
+
+export interface StayEnquiryEmailContext {
+  name: string;
+  email: string;
+  stayType: string;
+  destination: string;
+  arrival: string;
+  departure: string;
+}
+
+/**
+ * Confirmation to the guest for a villa, chalet or cottage enquiry. It replaces the
+ * generic lead confirmation, which speaks of terms we arrange (untrue for stays). It
+ * offers nothing else: no other services, no sponsor, and no link except the home
+ * and contact pages.
+ */
+export function stayEnquiryConfirmationEmail(receipt: LeadReceipt, context: StayEnquiryEmailContext): EmailMessage {
+  const stayLabel = context.stayType ? context.stayType.charAt(0).toUpperCase() + context.stayType.slice(1) : 'Stay';
+  const pairs: Array<[string, string | null | undefined]> = [
+    ['Your reference', receipt.reference],
+    ['Property type', stayLabel],
+    ['Destination', context.destination],
+    ['Arrival', formatDate(context.arrival)],
+    ['Departure', formatDate(context.departure)],
+  ];
+  const next =
+    'We will pass your enquiry to a suitable operator, and if we cannot find one, we will tell you. The operator confirms availability, sends its own terms and takes payment directly.';
+  const body =
+    paragraph(`Thank you, ${escapeHtml(context.name)}. We have received your stay enquiry.`) +
+    rows(pairs) +
+    paragraph(`<strong>${escapeHtml(STAY_ENQUIRY_NOTICE)}</strong>`) +
+    paragraph(escapeHtml(next)) +
+    paragraph('If you have a question, reply to this email or use our contact page.') +
+    button('Contact us', `${SITE.url}/contact`);
+  return {
+    to: context.email,
+    replyTo: adminEmail(),
+    subject: `We have your stay enquiry (${receipt.reference})`,
+    html: layout('Your stay enquiry', body),
+    text: `Thank you, ${context.name}. We have received your stay enquiry.\n\n${plain(pairs)}\n\n${STAY_ENQUIRY_NOTICE}\n\n${next}\n\nIf you have a question, reply to this email or use our contact page: ${SITE.url}/contact\n\nRequestLuxury Concierge\n${SITE.conciergeEmail}`,
+    template: 'stay_enquiry_confirmation',
+    related: { type: 'lead', id: receipt.id },
   };
 }
 
@@ -208,6 +330,8 @@ export function registrationCertificateEmail(
     subject: `Client introduction & 12-month registration certificate ${lead.lead_reference_code}`,
     html: layout('Certificate of Introduction', body),
     text: `CERTIFICATE OF INTRODUCTION — 12-MONTH REGISTRATION\n\n${plain(pairs)}\n\n${terms.replace(/<[^>]+>/g, '')}`,
+    template: 'registration_certificate',
+    related: { type: 'lead', id: lead.id },
   };
 }
 
@@ -235,6 +359,7 @@ export function dealerApplicationEmail(
     subject: `New dealer application: ${application.company_name}`,
     html: layout('New dealer application', rows(pairs) + button('Review in admin', `${SITE.url}/admin/dealers`)),
     text: `New dealer application\n\n${plain(pairs)}\n\n${SITE.url}/admin/dealers`,
+    template: 'dealer_application',
   };
 }
 
@@ -259,5 +384,6 @@ export function paymentNotificationEmail(payment: {
     subject: `Stripe ${payment.status}: ${payment.kind.replace(/_/g, ' ')} ${payment.amount}`,
     html: layout('Stripe payment update', rows(pairs) + button('Open admin', `${SITE.url}/admin`)),
     text: `Stripe payment update\n\n${plain(pairs)}`,
+    template: 'payment_notification',
   };
 }
