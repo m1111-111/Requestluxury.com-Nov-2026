@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getSessionContext } from '@/lib/auth';
+import { adminAccessFor, getSessionContext } from '@/lib/auth';
 import { signUpload } from '@/lib/cloudinary';
 import type { ManagedDealer } from '@/types';
 
@@ -13,6 +13,10 @@ export async function POST() {
 
   let folder = '';
   if (context.profile?.role === 'admin') {
+    // Same check as every /admin action: aal2 and an authenticator code from the last 12 hours.
+    if ((await adminAccessFor(context)) !== 'allow') {
+      return NextResponse.json({ error: 'Please enter your authenticator code in the admin area first.' }, { status: 403 });
+    }
     folder = 'requestluxury/admin';
   } else {
     const { data } = await context.supabase.rpc('manage_dealers');

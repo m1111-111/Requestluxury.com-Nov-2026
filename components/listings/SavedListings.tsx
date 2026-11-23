@@ -10,22 +10,32 @@ import { ListingCard } from './ListingCard';
 export function SavedListings() {
   const { ids, ready } = useSaved();
   const [listings, setListings] = useState<Listing[] | null>(null);
+  // True when the listings service did not answer (for example 503 during a database outage).
+  const [unavailable, setUnavailable] = useState(false);
   const key = ids.join(',');
 
   useEffect(() => {
     if (!ready) return;
     if (!key) {
+      setUnavailable(false);
       setListings([]);
       return;
     }
     let active = true;
     fetch(`/api/listings?ids=${encodeURIComponent(key)}`)
-      .then((response) => (response.ok ? response.json() : { listings: [] }))
+      .then((response) => {
+        if (response.status >= 500) throw new Error('unavailable');
+        return response.ok ? response.json() : { listings: [] };
+      })
       .then((body: { listings?: Listing[] }) => {
-        if (active) setListings(body.listings ?? []);
+        if (!active) return;
+        setUnavailable(false);
+        setListings(body.listings ?? []);
       })
       .catch(() => {
-        if (active) setListings([]);
+        if (!active) return;
+        setUnavailable(true);
+        setListings([]);
       });
     return () => {
       active = false;
@@ -34,6 +44,16 @@ export function SavedListings() {
 
   if (listings === null) {
     return <p className="text-sm text-stone">Loading your shortlist…</p>;
+  }
+  if (unavailable) {
+    return (
+      <div className="border border-dashed border-sand bg-white px-6 py-16 text-center">
+        <p className="font-serif text-2xl text-obsidian">Temporarily unavailable</p>
+        <p className="mx-auto mt-3 max-w-md text-sm text-stone">
+          Your shortlist could not be loaded just now. It is still saved on this device. Please try again in a few minutes.
+        </p>
+      </div>
+    );
   }
   if (listings.length === 0) {
     return (
