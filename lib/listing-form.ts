@@ -15,6 +15,8 @@ export interface ListingFormInput {
   price_on_request: boolean;
   sale_mode: string;
   deposit_amount_usd: string | number;
+  /** Days a paid hold deposit keeps the item reserved (1-60, default 7). */
+  hold_period_days?: string | number;
   country: string;
   city: string;
   exact_address: string;
@@ -43,6 +45,7 @@ export interface ListingWrite {
   price_on_request: boolean;
   sale_mode: SaleMode;
   deposit_amount_usd: number;
+  hold_period_days: number;
   country: string;
   city: string;
   exact_address: string | null;
@@ -58,6 +61,17 @@ export interface ListingWrite {
 }
 
 export const DOC_KINDS = ['floorplan', 'specification', 'provenance', 'inspection', 'certificate', 'valuation', 'legal', 'document'] as const;
+
+export const DEFAULT_HOLD_PERIOD_DAYS = 7;
+export const HOLD_PERIOD_ERROR = 'Enter a hold period between 1 and 60 days.';
+
+/** Hold period in whole days, 1-60. Missing or blank gives the default of 7; anything else invalid gives null. */
+export function parseHoldPeriodDays(value: unknown): number | null {
+  if (value === undefined || value === null || (typeof value === 'string' && value.trim() === '')) return DEFAULT_HOLD_PERIOD_DAYS;
+  const days = typeof value === 'number' ? value : typeof value === 'string' && /^\s*\d+\s*$/.test(value) ? Number(value) : Number.NaN;
+  if (!Number.isInteger(days) || days < 1 || days > 60) return null;
+  return days;
+}
 
 export type ParsedListing = { ok: true; row: ListingWrite } | { ok: false; error: string };
 
@@ -106,6 +120,9 @@ export function parseListingForm(raw: unknown): ParsedListing {
     if (deposit > 99_999_999) return fail('The hold deposit is too large.');
     if (deposit >= price) return fail('The hold deposit must be less than the price.');
   }
+  // Checked strictly where it applies; for other sale modes an unusable value falls back to the default.
+  const holdPeriod = parseHoldPeriodDays(input.hold_period_days);
+  if (saleMode === 'hold_deposit' && holdPeriod === null) return fail(HOLD_PERIOD_ERROR);
 
   let auctionEnd: string | null = null;
   let startingBid = 0;
@@ -192,6 +209,7 @@ export function parseListingForm(raw: unknown): ParsedListing {
       price_on_request: priceOnRequest,
       sale_mode: saleMode,
       deposit_amount_usd: Math.round(deposit * 100) / 100,
+      hold_period_days: holdPeriod ?? DEFAULT_HOLD_PERIOD_DAYS,
       country,
       city,
       exact_address: cleanText(input.exact_address, 300) || null,
@@ -208,9 +226,14 @@ export function parseListingForm(raw: unknown): ParsedListing {
   };
 }
 
+export const LIVE_AUCTION_LOCKED = 'This auction is live or closed and can no longer be edited. Please contact the concierge desk.';
+
 /** Turns a database error into something an editor can act on. */
 export function friendlyDbError(message: string | undefined): string {
   const text = message ?? '';
+  // listings_guard (database): shown to the editor exactly as written.
+  if (text.includes(LIVE_AUCTION_LOCKED)) return LIVE_AUCTION_LOCKED;
+  if (text.includes('hold_period_days')) return HOLD_PERIOD_ERROR;
   if (text.includes('listings_price_floor')) return 'The price is below the minimum for this category.';
   if (text.includes('listings_dubai_trakheesi_required')) return 'Dubai residences must show their Trakheesi permit number.';
   if (text.includes('listings_residences_inquire_only')) return 'Residences can only be listed as "Inquire only".';

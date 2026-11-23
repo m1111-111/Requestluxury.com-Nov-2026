@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { getSessionContext } from '@/lib/auth';
+import { logAdminAction } from '@/lib/audit';
+import { getAdminContext } from '@/lib/auth';
 import { FEES, isVertical, leadFeeTierGbp } from '@/lib/constants';
 import { registrationCertificateEmail, sendEmail } from '@/lib/email';
 import { getRates } from '@/lib/fx';
@@ -24,10 +25,13 @@ export interface ImportSummary extends ActionResult {
   rejected: RejectedRow[];
 }
 
-/** Every admin action re-checks the caller; the database enforces the same rule through RLS. */
+/**
+ * Every admin action re-checks the caller: role admin with a fresh second factor
+ * (aal2), as in middleware.ts. The database enforces the same rule through RLS.
+ */
 async function admin(): Promise<SupabaseClient> {
-  const context = await getSessionContext();
-  if (!context || context.profile?.role !== 'admin') throw new Error('Not authorised');
+  const context = await getAdminContext();
+  if (!context) throw new Error('Not authorised');
   return context.supabase;
 }
 
@@ -163,6 +167,11 @@ export async function importListings(formData: FormData): Promise<ImportSummary>
   const inserted = await insertImported(supabase, parsed.valid, dealerId);
   refresh();
   const rejected = [...parsed.rejected, ...inserted.rejected];
+  await logAdminAction(supabase, 'listings.imported', dealerId ? { type: 'dealers', id: dealerId } : undefined, {
+    source: file instanceof File && file.size > 0 ? 'file' : 'feed',
+    imported: inserted.imported,
+    rejected: rejected.length,
+  });
   return {
     ok: true,
     imported: inserted.imported,
@@ -231,6 +240,7 @@ export async function syncDealerFeed(dealerId: string): Promise<ImportSummary> {
   const inserted = await insertImported(supabase, fresh, dealerId);
   refresh();
   const rejected = [...parsed.rejected, ...inserted.rejected];
+  await logAdminAction(supabase, 'dealers.feed_synced', { type: 'dealers', id: dealerId }, { imported: inserted.imported, rejected: rejected.length });
   return {
     ok: true,
     imported: inserted.imported,
@@ -270,6 +280,7 @@ export async function forwardLead(leadId: string, dealerId: string): Promise<Act
 
   const lead = updated as unknown as Lead;
   const sent = await sendEmail(registrationCertificateEmail(lead, dealer, lead.listing?.title ?? null));
+  await logAdminAction(supabase, 'leads.certificate_emailed', { type: 'leads', id: leadId }, { dealer_id: dealerId, sent: sent.ok, delivered: sent.delivered });
   revalidatePath('/admin', 'layout');
   if (!sent.ok) return { ok: true, message: `Lead forwarded, but the certificate email failed (${sent.error ?? 'unknown error'}). Resend it once email is working.` };
   return {
@@ -419,4 +430,26 @@ export async function setBuyerVerified(userId: string, verified: boolean): Promi
   if (error) return failed(friendlyDbError(error.message));
   revalidatePath('/admin/buyers');
   return { ok: true };
+}
+
+// ── Auction results ─────────────────────────────────────────────────────────
+
+/**
+ * Marks a closed lot as settled off-line ("paid") or cancels the result. The
+ * database function checks the admin, the allowed starting status and the note,
+ * archives the listing when paid, and writes the audit entry.
+ */
+export async function setAuctionResultStatus(resultId: string, status: 'paid' | 'cancelled', note: string): Promise<ActionResult> {
+  const supabase = await admin();
+  if (!isUuid(resultId) || (status !== 'paid' && status !== 'cancelled')) return failed('Invalid request.');
+  const cleanNote = cleanText(note, 500);
+  if (cleanNote.length < 3) return failed('Add a short note (at least 3 characters) saying why.');
+  const { error } = await supabase.rpc('admin_set_auction_result_status', { p_result_id: resultId, p_status: status, p_note: cleanNote });
+  if (error) {
+    if (error.code === '22023') return failed('This result can no longer be changed. Refresh the page to see its current status.');
+    if (error.code === '42501') return failed('You do not have permission to make this change.');
+    return failed(friendlyDbError(error.message));
+  }
+  refresh();
+  return { ok: true, message: status === 'paid' ? 'Result marked as paid and the listing archived.' : 'Result cancelled.' };
 }

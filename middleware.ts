@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { PRIMARY_ORIGIN, isFeederHost } from './config/feeder-domains.mjs';
+import { adminAccessDecision, mfaPath, normaliseAal, totpVerifiedAtFrom } from './lib/admin-access';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
@@ -34,11 +35,15 @@ export async function middleware(request: NextRequest) {
 
   const { pathname, search } = request.nextUrl;
   const needsAdmin = isProtected(pathname, '/admin');
-  const needsUser = needsAdmin || isProtected(pathname, '/dealer') || isProtected(pathname, '/account');
+  // /admin-mfa is where an admin sets up or enters the authenticator code: role admin, any assurance level.
+  const needsAdminRole = isProtected(pathname, '/admin-mfa');
+  const needsUser =
+    needsAdmin || needsAdminRole || isProtected(pathname, '/dealer') || isProtected(pathname, '/account') || isProtected(pathname, '/invoice');
 
   let response = NextResponse.next({ request });
 
-  // 2. /admin/* is reserved for profiles.role = 'admin'; /dealer and /account need a signed-in member.
+  // 2. /admin/* is reserved for profiles.role = 'admin' with a fresh second factor (aal2, TOTP within 12 hours);
+  //    /admin-mfa needs the admin role; /dealer, /account and /invoice need a signed-in member.
   if (needsUser) {
     const signIn = (reason: string) => {
       const url = request.nextUrl.clone();
@@ -75,10 +80,31 @@ export async function middleware(request: NextRequest) {
       return signIn('auth');
     }
 
-    if (needsAdmin) {
+    if (needsAdmin || needsAdminRole) {
       const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
       if (profile?.role !== 'admin') {
         return signIn('admin');
+      }
+    }
+
+    if (needsAdmin) {
+      const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      const access = adminAccessDecision({
+        signedIn: true,
+        role: 'admin',
+        aal: normaliseAal(assurance?.currentLevel),
+        totpVerifiedAt: totpVerifiedAtFrom(assurance?.currentAuthenticationMethods),
+        nowSeconds: Math.floor(Date.now() / 1000),
+      });
+      if (access !== 'allow') {
+        const url = request.nextUrl.clone();
+        const target = new URL(mfaPath(pathname + search), url.origin);
+        url.pathname = target.pathname;
+        url.search = target.search;
+        const redirect = NextResponse.redirect(url);
+        response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+        redirect.headers.set('Cache-Control', 'private, no-store');
+        return redirect;
       }
     }
 

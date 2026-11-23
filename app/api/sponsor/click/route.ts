@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { SITE, isVertical } from '@/lib/constants';
-import { clientIp, rateLimit, visitorCountry } from '@/lib/rate-limit';
+import { checkRateLimit, clientIp, visitorCountry } from '@/lib/rate-limit';
 import { getPublicClient } from '@/lib/supabase/public';
+import { getServiceClient } from '@/lib/supabase/service';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -24,8 +25,12 @@ export async function GET(request: Request) {
   const sponsor = data as { id: string; target_url: string } | null;
   if (!sponsor) return NextResponse.redirect(home, 302);
 
-  if (rateLimit(`click:${clientIp(request)}`, 30, 60_000)) {
-    const { error } = await supabase.from('sponsor_events').insert({
+  // Counted at most once per visitor address per sponsor every 30 minutes; written
+  // with the service client, because visitors may no longer insert directly.
+  const ip = clientIp(request);
+  if ((await checkRateLimit(`click:ip:${ip}`, 30, 60)) && (await checkRateLimit(`click:${sponsor.id}:ip:${ip}`, 1, 1800))) {
+    const writer = getServiceClient() ?? supabase;
+    const { error } = await writer.from('sponsor_events').insert({
       sponsor_id: sponsor.id,
       event_type: 'click',
       country: visitorCountry(request),

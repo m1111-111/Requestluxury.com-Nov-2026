@@ -1,7 +1,10 @@
 import { redirect } from 'next/navigation';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import type { Profile } from '@/types';
+import { adminAccessDecision, mfaPath, normaliseAal, totpVerifiedAtFrom, type AdminAccess } from './admin-access';
 import { createServerSupabase } from './supabase/server';
+
+export { MFA_MAX_AGE_SECONDS, adminAccessDecision, type AdminAccess } from './admin-access';
 
 export interface SessionContext {
   supabase: SupabaseClient;
@@ -31,16 +34,87 @@ export async function requireUser(nextPath: string): Promise<SessionContext> {
   return context;
 }
 
-/** Second line of defence behind middleware.ts for every /admin page and action. */
+/**
+ * Assurance level of the current session and the time of its last authenticator
+ * (TOTP) proof. Call it after getUser(), which has verified the session's token.
+ */
+export async function getAssuranceLevel(supabase: SupabaseClient): Promise<{ aal: 'aal1' | 'aal2' | null; totpVerifiedAt: number | null }> {
+  try {
+    const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (error || !data) return { aal: null, totpVerifiedAt: null };
+    return { aal: normaliseAal(data.currentLevel), totpVerifiedAt: totpVerifiedAtFrom(data.currentAuthenticationMethods) };
+  } catch {
+    return { aal: null, totpVerifiedAt: null };
+  }
+}
+
+/** The admin access decision for a signed-in member (or for nobody). */
+export async function adminAccessFor(context: SessionContext | null): Promise<AdminAccess> {
+  if (!context) return 'sign-in';
+  const assurance = context.profile?.role === 'admin' ? await getAssuranceLevel(context.supabase) : { aal: null, totpVerifiedAt: null };
+  return adminAccessDecision({
+    signedIn: true,
+    role: context.profile?.role ?? null,
+    aal: assurance.aal,
+    totpVerifiedAt: assurance.totpVerifiedAt,
+    nowSeconds: Math.floor(Date.now() / 1000),
+  });
+}
+
+/** For server actions: the admin's context, or null unless the admin has passed two-step verification. */
+export async function getAdminContext(): Promise<SessionContext | null> {
+  const context = await getSessionContext();
+  return (await adminAccessFor(context)) === 'allow' ? context : null;
+}
+
+/**
+ * Second line of defence behind middleware.ts for every /admin page and action:
+ * role admin, an aal2 session and an authenticator code from the last 12 hours.
+ */
 export async function requireAdmin(nextPath = '/admin'): Promise<SessionContext> {
   const context = await getSessionContext();
-  if (!context) redirect(`/sign-in?next=${encodeURIComponent(nextPath)}&reason=auth`);
-  if (context.profile?.role !== 'admin') redirect(`/sign-in?next=${encodeURIComponent(nextPath)}&reason=admin`);
+  const access = await adminAccessFor(context);
+  if (access === 'sign-in' || !context) redirect(`/sign-in?next=${encodeURIComponent(nextPath)}&reason=auth`);
+  if (access === 'deny') redirect(`/sign-in?next=${encodeURIComponent(nextPath)}&reason=admin`);
+  if (access === 'mfa') redirect(mfaPath(nextPath));
   return context;
 }
 
-/** Only same-site relative paths are accepted as a post-sign-in destination. */
+/** Role admin at any assurance level. Only for /admin-mfa, where the second factor is set up or checked. */
+export async function requireAdminRole(nextPath = '/admin'): Promise<SessionContext> {
+  const target = `/admin-mfa?next=${encodeURIComponent(nextPath)}`;
+  const context = await getSessionContext();
+  if (!context) redirect(`/sign-in?next=${encodeURIComponent(target)}&reason=auth`);
+  if (context.profile?.role !== 'admin') redirect(`/sign-in?next=${encodeURIComponent(target)}&reason=admin`);
+  return context;
+}
+
+const NEXT_PATH_BASE = 'https://rl.invalid';
+
+/**
+ * Only same-site relative paths are accepted as a post-sign-in destination.
+ * Browsers drop tabs and line breaks inside URLs ("/\t/evil.com" becomes
+ * "//evil.com"), so any control character or whitespace is refused outright, and
+ * the result is re-checked by parsing it against a fixed origin.
+ */
 export function safeNextPath(value: string | null | undefined, fallback = '/account'): string {
-  if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return fallback;
-  return value;
+  if (typeof value !== 'string' || value === '' || value.length > 512) return fallback;
+  if (/[\u0000- \u007F]/.test(value) || value.includes('\\')) return fallback;
+  if (!value.startsWith('/') || value.startsWith('//')) return fallback;
+  let url: URL;
+  try {
+    url = new URL(value, NEXT_PATH_BASE);
+  } catch {
+    return fallback;
+  }
+  if (url.origin !== NEXT_PATH_BASE) return fallback;
+  const path = url.pathname;
+  if (path === '/api' || path.startsWith('/api/') || path === '/auth' || path.startsWith('/auth/')) return fallback;
+  return url.pathname + url.search + url.hash;
+}
+
+/** Where /admin-mfa sends an admin once verified: a safe path, never back to /admin-mfa itself. */
+export function mfaNextPath(value: string | null | undefined): string {
+  const path = safeNextPath(value, '/admin');
+  return path === '/admin-mfa' || path.startsWith('/admin-mfa?') || path.startsWith('/admin-mfa/') || path.startsWith('/admin-mfa#') ? '/admin' : path;
 }

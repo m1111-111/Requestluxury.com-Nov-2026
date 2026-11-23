@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { MoneyAttention } from '@/components/admin/MoneyAttention';
 import { requireAdmin } from '@/lib/auth';
 import { formatDate } from '@/lib/format';
-import type { Payment } from '@/types';
+import type { AdminMoneyAttention, Payment } from '@/types';
 
 export const metadata = { title: 'Overview' };
 
@@ -17,6 +18,11 @@ interface Overview {
   sponsors_active: number;
   deals_open: number;
   payments_paid_30d: number;
+  auctions_awaiting_payment: number;
+  auctions_overdue: number;
+  holds_active: number;
+  payments_needing_attention: number;
+  emails_failed_7d: number;
 }
 
 function money(amount: number, currency: string): string {
@@ -29,12 +35,19 @@ function money(amount: number, currency: string): string {
 
 export default async function AdminOverviewPage() {
   const { supabase } = await requireAdmin('/admin');
-  const [{ data: overviewData }, { data: paymentData }] = await Promise.all([
+  const [{ data: overviewData }, { data: paymentData }, { data: attentionData }] = await Promise.all([
     supabase.rpc('admin_overview'),
     supabase.from('payments').select('*').order('created_at', { ascending: false }).limit(12),
+    supabase.rpc('admin_money_attention'),
   ]);
   const overview = (overviewData ?? {}) as Partial<Overview>;
   const payments = (paymentData ?? []) as Payment[];
+  const attentionRaw = (attentionData ?? null) as Partial<AdminMoneyAttention> | null;
+  const attention: AdminMoneyAttention = {
+    payments: attentionRaw?.payments ?? [],
+    holds: attentionRaw?.holds ?? [],
+    results: attentionRaw?.results ?? [],
+  };
 
   const tiles = [
     { label: 'Listings awaiting review', value: overview.listings_pending ?? 0, href: '/admin/listings', hint: `${overview.listings_approved ?? 0} live`, urgent: true },
@@ -43,6 +56,10 @@ export default async function AdminOverviewPage() {
     { label: 'Open referral deals', value: overview.deals_open ?? 0, href: '/admin/leads#deals', hint: 'Pending or invoiced' },
     { label: 'Buyers to verify', value: overview.buyers_unverified ?? 0, href: '/admin/buyers', hint: 'Unverified members' },
     { label: 'Active sponsors', value: overview.sponsors_active ?? 0, href: '/admin/sponsors', hint: `${overview.payments_paid_30d ?? 0} payments in 30 days` },
+    { label: 'Payments needing attention', value: overview.payments_needing_attention ?? 0, href: '#money', hint: 'Refunds and conflicts', urgent: true },
+    { label: 'Auctions awaiting payment', value: overview.auctions_awaiting_payment ?? 0, href: '#money', hint: `${overview.auctions_overdue ?? 0} overdue`, urgent: true },
+    { label: 'Items reserved', value: overview.holds_active ?? 0, href: '#money', hint: 'Checkouts, deposits and bank transfers' },
+    { label: 'Emails failed (7 days)', value: overview.emails_failed_7d ?? 0, href: '/admin/emails', hint: 'See the email log', urgent: true },
   ];
 
   return (
@@ -61,6 +78,10 @@ export default async function AdminOverviewPage() {
             </p>
           </Link>
         ))}
+      </div>
+
+      <div id="money" className="mt-10 scroll-mt-6">
+        <MoneyAttention data={attention} />
       </div>
 
       <section className="mt-10 border border-sand bg-white">

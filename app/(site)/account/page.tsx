@@ -5,7 +5,9 @@ import { Price } from '@/components/ui/Price';
 import { requireUser } from '@/lib/auth';
 import { formatDate } from '@/lib/format';
 import { imageUrl } from '@/lib/images';
+import type { MyBid } from '@/types';
 import { updateProfileName } from './actions';
+import { bidStatusChip, bidStatusLabel } from './bid-status';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,18 +15,6 @@ export const metadata: Metadata = {
   title: 'Your Account',
   robots: { index: false, follow: false },
 };
-
-interface MyBid {
-  listing_id: string;
-  title: string;
-  slug: string;
-  image: string | null;
-  current_highest_bid_usd: number;
-  auction_end_time: string | null;
-  my_highest_bid_usd: number;
-  paddle: string;
-  i_am_highest: boolean;
-}
 
 export default async function AccountPage() {
   const { supabase, user, profile } = await requireUser('/account');
@@ -106,7 +96,8 @@ export default async function AccountPage() {
           ) : (
             <ul>
               {bids.map((bid) => {
-                const ended = bid.auction_end_time ? new Date(bid.auction_end_time).getTime() <= Date.now() : true;
+                // Ended, reserve and result all come from the database (my_bids), not this server's clock.
+                const status = bidStatusLabel(bid);
                 return (
                   <li key={bid.listing_id} className="flex gap-4 border-b border-sand p-5 last:border-b-0">
                     <div className="h-20 w-28 shrink-0 overflow-hidden bg-graphite">
@@ -117,13 +108,21 @@ export default async function AccountPage() {
                         {bid.title}
                       </Link>
                       <p className="mt-1 text-xs text-stone">
-                        Paddle {bid.paddle} · {ended ? 'Closed' : 'Closes'} {formatDate(bid.auction_end_time, true)}
+                        Paddle {bid.paddle} · {bid.ended ? 'Closed' : 'Closes'} {formatDate(bid.auction_end_time, true)}
                       </p>
                       <p className="mt-2 text-sm">
                         Your bid <Price usd={bid.my_highest_bid_usd} className="font-semibold" /> · Leading bid <Price usd={bid.current_highest_bid_usd} className="font-semibold" />
                       </p>
                     </div>
-                    <span className={`chip self-start ${bid.i_am_highest ? 'chip-green' : 'chip-red'}`}>{bid.i_am_highest ? (ended ? 'Won' : 'Leading') : 'Outbid'}</span>
+                    <div className="flex shrink-0 flex-col items-end gap-2 self-start text-end">
+                      <span className={bidStatusChip(status.tone)}>{status.label}</span>
+                      {status.note && <p className="max-w-[12rem] text-xs text-stone">{status.note}</p>}
+                      {bid.status === 'won' && bid.invoice_number && (
+                        <Link href={`/invoice/${encodeURIComponent(bid.invoice_number)}`} className="text-xs font-semibold text-gold-deep underline underline-offset-2">
+                          View invoice
+                        </Link>
+                      )}
+                    </div>
                   </li>
                 );
               })}

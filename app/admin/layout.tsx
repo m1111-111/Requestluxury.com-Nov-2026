@@ -16,10 +16,11 @@ interface Overview {
   dealers_pending: number;
   leads_new: number;
   buyers_unverified: number;
+  emails_failed_7d: number;
 }
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
-  // middleware.ts already guards /admin; this is the second check, at the data layer.
+  // middleware.ts already guards /admin (admin role, aal2, fresh authenticator code); this is the second check.
   const { supabase, user } = await requireAdmin('/admin');
   const { data } = await supabase.rpc('admin_overview');
   const overview = (data ?? {}) as Partial<Overview>;
@@ -36,6 +37,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             '/admin/listings': overview.listings_pending ?? 0,
             '/admin/dealers': overview.dealers_pending ?? 0,
             '/admin/leads': overview.leads_new ?? 0,
+            '/admin/emails': overview.emails_failed_7d ?? 0,
           }}
         />
         <p className="hidden break-all px-4 py-4 text-xs text-white/40 lg:block">{user.email}</p>

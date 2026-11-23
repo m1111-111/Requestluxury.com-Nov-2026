@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Building2, ExternalLink, Inbox, LayoutDashboard, ListChecks, LogOut, Megaphone, UserCheck } from 'lucide-react';
+import { Building2, ExternalLink, Inbox, LayoutDashboard, ListChecks, LogOut, Mail, Megaphone, ScrollText, UserCheck } from 'lucide-react';
 
 const ITEMS = [
   { href: '/admin', label: 'Overview', icon: LayoutDashboard, exact: true },
@@ -11,6 +11,8 @@ const ITEMS = [
   { href: '/admin/leads', label: 'Leads & deals', icon: Inbox },
   { href: '/admin/sponsors', label: 'Sponsors', icon: Megaphone },
   { href: '/admin/buyers', label: 'Buyers', icon: UserCheck },
+  { href: '/admin/audit', label: 'Audit log', icon: ScrollText },
+  { href: '/admin/emails', label: 'Email log', icon: Mail },
 ];
 
 export function AdminNav({ counts }: { counts: Record<string, number> }) {
