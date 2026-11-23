@@ -48,6 +48,7 @@ function initial(listing: ManagedListing | null): ListingFormInput {
     price_on_request: listing?.price_on_request ?? false,
     sale_mode: listing?.sale_mode ?? 'inquire_only',
     deposit_amount_usd: listing?.deposit_amount_usd ? String(listing.deposit_amount_usd) : '',
+    hold_period_days: String(listing?.hold_period_days ?? 7),
     country: listing?.country ?? '',
     city: listing?.city ?? '',
     exact_address: listing?.exact_address ?? '',
@@ -194,6 +195,25 @@ export function ListingEditor({ listing, mode, dealers = [], onClose, onSaved, s
                 Hold deposit (USD)
               </label>
               <input id="le-deposit" inputMode="decimal" value={form.deposit_amount_usd} onChange={(event) => set('deposit_amount_usd', event.target.value)} className="input" />
+            </div>
+          )}
+          {form.sale_mode === 'hold_deposit' && (
+            <div>
+              <label className="label" htmlFor="le-hold-days">
+                Hold period (days)
+              </label>
+              <input
+                id="le-hold-days"
+                type="number"
+                min={1}
+                max={60}
+                step={1}
+                inputMode="numeric"
+                value={form.hold_period_days ?? ''}
+                onChange={(event) => set('hold_period_days', event.target.value)}
+                className="input"
+              />
+              <p className="mt-1.5 text-xs text-stone">Once the deposit is received, the item is reserved on RequestLuxury for this many days (1 to 60).</p>
             </div>
           )}
         </div>
