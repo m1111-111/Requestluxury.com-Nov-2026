@@ -4,7 +4,7 @@ const state = {
   access: 'allow' as 'allow' | 'mfa' | 'deny' | 'sign-in',
   context: null as null | { supabase: unknown; user: { id: string; email: string }; profile: { role: string } },
 };
-const sendEmail = vi.fn(async (_message: unknown) => ({ ok: true, delivered: false }));
+const sendEmail = vi.fn<(message: unknown) => Promise<{ ok: boolean; delivered: boolean }>>(async () => ({ ok: true, delivered: false }));
 
 vi.mock('@/lib/auth', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/auth')>();
