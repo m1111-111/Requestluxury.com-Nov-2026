@@ -30,7 +30,7 @@ vi.mock('@/lib/supabase/public', () => ({ getPublicClient: () => fakeClient }));
 const serviceFrom = vi.fn(() => fakeBuilder());
 vi.mock('@/lib/supabase/service', () => ({ getServiceClient: vi.fn(() => ({ from: serviceFrom })) }));
 
-const resendSend = vi.fn(async () => ({ data: { id: 'test-message' }, error: null }));
+const resendSend = vi.fn(async (...args: unknown[]) => ({ data: { id: `test-message-${args.length}` }, error: null }));
 vi.mock('resend', () => ({
   Resend: class {
     emails = { send: resendSend };
@@ -116,6 +116,47 @@ describe('DataUnavailableError', () => {
     await Promise.resolve();
     expect(resendSend).not.toHaveBeenCalled();
     expect(serviceFrom).not.toHaveBeenCalled();
+  });
+
+  it('notifyOutage sends one email for two calls within 60 minutes and never writes email_log', async () => {
+    vi.stubEnv('RESEND_API_KEY', 're_test_key');
+    vi.stubEnv('ALERT_EMAIL', 'ops@example.test');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-23T10:00:00Z'));
+    try {
+      const { notifyOutage } = await import('@/lib/alerts');
+      await notifyOutage('health', 'database: timeout');
+      vi.setSystemTime(new Date('2026-11-23T10:45:00Z'));
+      await notifyOutage('health', 'database: timeout');
+      expect(resendSend).toHaveBeenCalledTimes(1);
+      expect(resendSend).toHaveBeenCalledWith(expect.objectContaining({ to: 'ops@example.test' }));
+      expect(serviceFrom).not.toHaveBeenCalled();
+
+      vi.setSystemTime(new Date('2026-11-23T11:01:00Z'));
+      await notifyOutage('health', 'database: timeout');
+      expect(resendSend).toHaveBeenCalledTimes(2);
+      expect(serviceFrom).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('notifyOutage never throws, even when sending fails', async () => {
+    vi.stubEnv('RESEND_API_KEY', 're_test_key');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-24T10:00:00Z'));
+    resendSend.mockRejectedValueOnce(new Error('network down'));
+    try {
+      const { notifyOutage } = await import('@/lib/alerts');
+      await expect(notifyOutage('health', 'database: query_failed')).resolves.toBeUndefined();
+      // The failed attempt sent nothing, so the next check may try again at once.
+      await notifyOutage('health', 'database: query_failed');
+      expect(resendSend).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    }
   });
 
   it('is recognised by its digest after crossing a serialisation boundary', () => {
