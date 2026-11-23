@@ -1,6 +1,6 @@
 import { NextResponse, after } from 'next/server';
 import { sendLeadEmails, submitLead } from '@/lib/leads';
-import { clientIp, rateLimit } from '@/lib/rate-limit';
+import { checkRateLimit, clientIp } from '@/lib/rate-limit';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { cleanText, isUuid, readJson } from '@/lib/validation';
 
@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 /** A signed-in member asks the concierge to verify them as a bidder. */
 export async function POST(request: Request) {
-  if (!rateLimit(`verify:${clientIp(request)}`, 4, 60_000)) {
+  if (!(await checkRateLimit(`verify:ip:${clientIp(request)}`, 4, 60))) {
     return NextResponse.json({ error: 'Too many requests. Please wait a moment.' }, { status: 429 });
   }
   const body = await readJson(request);
