@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { PreferencesProvider } from '@/components/providers/PreferencesProvider';
 import { SITE } from '@/lib/constants';
 import { getRates } from '@/lib/fx';
+import { BLOCKED_ROBOTS, isIndexingAllowed } from '@/lib/seo';
 import './globals.css';
 
 const cormorant = Cormorant_Garamond({
@@ -39,6 +40,8 @@ export const metadata: Metadata = {
   },
   twitter: { card: 'summary_large_image' },
   formatDetection: { telephone: false },
+  // Search engines stay out until NEXT_PUBLIC_ALLOW_INDEXING is exactly 'true' (lib/seo.ts).
+  ...(isIndexingAllowed() ? {} : { robots: BLOCKED_ROBOTS }),
 };
 
 export const viewport: Viewport = {

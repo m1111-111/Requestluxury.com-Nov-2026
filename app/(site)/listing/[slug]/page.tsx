@@ -13,6 +13,7 @@ import { getListingBySlug, getRelatedListings, getSitemapListings } from '@/lib/
 import { formatSpecValue, humanizeKey, orderSpecs, truncate } from '@/lib/format';
 import { imageUrl, resolveVideo, videoPoster } from '@/lib/images';
 import { cardFacts } from '@/lib/listing-facts';
+import { BLOCKED_ROBOTS, isIndexingAllowed, listingStructuredData } from '@/lib/seo';
 import type { TranslationKey } from '@/lib/i18n';
 
 interface PageProps {
@@ -23,8 +24,14 @@ export const revalidate = 60;
 export const dynamicParams = true;
 
 export async function generateStaticParams() {
-  const listings = await getSitemapListings();
-  return listings.slice(0, 200).map((listing) => ({ slug: listing.slug }));
+  try {
+    const listings = await getSitemapListings();
+    return listings.slice(0, 200).map((listing) => ({ slug: listing.slug }));
+  } catch (error) {
+    // Database unavailable at build time: pre-build no listing pages; each renders on its first visit.
+    console.error(`[listing] generateStaticParams skipped: ${error instanceof Error ? error.message : 'unknown error'}`);
+    return [];
+  }
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -41,6 +48,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title,
     description,
     alternates: { canonical: `/listing/${listing.slug}` },
+    // Showcase lots are illustrative: never indexed, whatever the site-wide setting.
+    ...(listing.is_showcase ? { robots: isIndexingAllowed() ? { index: false, follow: true } : BLOCKED_ROBOTS } : {}),
     openGraph: {
       type: 'article',
       title: `${title} · ${SITE.name}`,
@@ -66,30 +75,13 @@ export default async function ListingPage({ params }: PageProps) {
   const verified = Boolean(listing.dealer?.is_verified) && !listing.is_showcase;
   const facts = cardFacts(listing);
 
-  const structuredData = {
-    '@context': 'https://schema.org',
-    '@type': 'Product',
-    name: listing.title,
-    description: truncate(listing.description, 500),
-    image: listing.images.slice(0, 6).map((src) => imageUrl(src, 1200)),
-    category: vertical?.label,
-    url: `${SITE.url}/listing/${listing.slug}`,
-    ...(listing.public_price_usd !== null && !listing.is_auction
-      ? {
-          offers: {
-            '@type': 'Offer',
-            priceCurrency: 'USD',
-            price: listing.public_price_usd,
-            availability: 'https://schema.org/InStock',
-            url: `${SITE.url}/listing/${listing.slug}`,
-          },
-        }
-      : {}),
-  };
+  const structuredData = listingStructuredData(listing, SITE.url);
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />
+      {structuredData && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />
+      )}
 
       <div className="container-rl pt-8">
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-stone">
