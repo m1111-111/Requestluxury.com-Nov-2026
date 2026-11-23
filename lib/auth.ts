@@ -99,7 +99,6 @@ const NEXT_PATH_BASE = 'https://rl.invalid';
  */
 export function safeNextPath(value: string | null | undefined, fallback = '/account'): string {
   if (typeof value !== 'string' || value === '' || value.length > 512) return fallback;
-  // eslint-disable-next-line no-control-regex
   if (/[\u0000- \u007F]/.test(value) || value.includes('\\')) return fallback;
   if (!value.startsWith('/') || value.startsWith('//')) return fallback;
   let url: URL;
