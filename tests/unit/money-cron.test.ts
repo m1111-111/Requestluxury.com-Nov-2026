@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CloseAuctionsDeps } from '@/lib/auction-close';
 import type { PendingNotice } from '@/types';
 
 // Module fakes for the GET /api/bids lazy-close test (no network, no real database).
@@ -95,7 +96,7 @@ function fakeDb(options: FakeOptions = {}) {
     }),
   };
   const named = (fn: string) => calls.filter((call) => call.fn === fn);
-  return { db, calls, named };
+  return { db: db as unknown as CloseAuctionsDeps['db'], calls, named };
 }
 
 const okSend = () => vi.fn(async () => ({ ok: true, delivered: true }));
