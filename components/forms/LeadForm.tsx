@@ -23,6 +23,8 @@ export interface LeadFormProps {
   /** Shown under the confirmation, for example an onward partner link. */
   afterSuccess?: ReactNode;
   onSuccess?: (receipt: LeadReceipt) => void;
+  /** Where the form posts; the stays page uses its own route. */
+  endpoint?: string;
 }
 
 export function LeadForm({
@@ -37,6 +39,7 @@ export function LeadForm({
   tone = 'light',
   afterSuccess,
   onSuccess,
+  endpoint = '/api/leads',
 }: LeadFormProps) {
   const { t } = usePreferences();
   const [name, setName] = useState('');
@@ -72,7 +75,7 @@ export function LeadForm({
       if (value) answers[field.name] = field.type === 'number' && /^\d+(\.\d+)?$/.test(value) ? Number(value) : value;
     }
     try {
-      const response = await fetch('/api/leads', {
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ lead_type: leadType, listing_id: listingId, name, email, phone, message, metadata: answers, website }),

@@ -1,16 +1,8 @@
 import type { MetadataRoute } from 'next';
 import { SITE } from '@/lib/constants';
+import { isIndexingAllowed, robotsConfig } from '@/lib/seo';
 
+/** Blocks every crawler unless NEXT_PUBLIC_ALLOW_INDEXING is exactly 'true' (see lib/seo.ts). */
 export default function robots(): MetadataRoute.Robots {
-  return {
-    rules: [
-      {
-        userAgent: '*',
-        allow: '/',
-        disallow: ['/admin', '/dealer', '/account', '/api/', '/auth/', '/checkout/', '/sponsor/', '/saved', '/sign-in'],
-      },
-    ],
-    sitemap: `${SITE.url}/sitemap.xml`,
-    host: SITE.url,
-  };
+  return robotsConfig(isIndexingAllowed(), SITE.url);
 }

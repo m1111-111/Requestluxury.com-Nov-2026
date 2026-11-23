@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <ProsePage eyebrow="Legal" title="Privacy Notice" updated="14 November 2026">
+    <ProsePage eyebrow="Legal" title="Privacy Notice" updated="23 November 2026">
       <p>
         This notice explains what personal information RequestLuxury (“we”) collects through requestluxury.com, why we use it and who we share it with. You can
         contact us about privacy at <a href={`mailto:${SITE.conciergeEmail}`}>{SITE.conciergeEmail}</a>.
@@ -56,6 +56,10 @@ export default function PrivacyPage() {
           until you ask to be introduced.
         </li>
         <li>
+          <strong>The operator we pass a stay enquiry to</strong>, when you enquire about a villa, chalet or cottage. We share your contact details and the
+          details of the stay you asked about. The operator contracts with you directly and has its own privacy notice.
+        </li>
+        <li>
           <strong>Service providers</strong> who process data for us: Supabase (database and sign-in), Vercel (hosting), Stripe (payments), Resend (email) and
           Cloudinary (media).
         </li>
@@ -76,6 +80,10 @@ export default function PrivacyPage() {
       <p>
         Enquiry records are kept for the registration period and for as long afterwards as we need them to administer introductions, resolve disputes and meet
         legal obligations. Account information is kept until you ask us to close your account.
+      </p>
+      <p>
+        We keep a record of each email we send (the recipient, the subject and whether it was delivered, but not the message itself) for 13 months, and a log
+        of administrative changes to the marketplace, such as approvals and payment status changes, for 6 years.
       </p>
 
       <h2>Your rights</h2>

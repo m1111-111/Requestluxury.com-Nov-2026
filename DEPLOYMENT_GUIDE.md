@@ -263,6 +263,43 @@ Do not run `seed.sql` again afterwards unless you want the showcase restored.
 
 ---
 
+## Phase 1 upgrade (safety and money fixes)
+
+If the site is already live, upgrade it in this order. The full notes, including
+rollback, backups and what to check when something goes wrong, are in
+[`docs/OPERATIONS-PHASE1.md`](docs/OPERATIONS-PHASE1.md).
+
+1. **Apply the additive migration.** In the Supabase SQL Editor, paste and run the whole of
+   `supabase/migrations/20261123000000_phase1.sql` (or run it with
+   `psql --single-transaction -v ON_ERROR_STOP=1 -f …`). The current site keeps working.
+2. **Add the new environment variables** in Vercel (all listed in `.env.example`):
+   `CRON_SECRET` (random, at least 32 characters) is needed now. Leave
+   `NEXT_PUBLIC_ALLOW_INDEXING` unset until the showcase is retired, and leave
+   `BUYER_FEE_VAT_RATE` at `0` until the accountant has reviewed `docs/MONEY-PHASE1.md`.
+3. **Deploy and promote the new code.** Open `https://requestluxury.com/api/health`: it
+   must answer `"status":"degraded"` or `"ok"` (not `"down"`).
+4. **Straight away, sign in and open `/admin`.** You are sent to `/admin-mfa`: scan the
+   QR code with an authenticator app and enter the code. Do this before anything else.
+   (TOTP two-factor, enrol and verify, must be switched on in the Supabase Auth settings.)
+5. **Apply the lockdown migration**, `supabase/migrations/20261123000100_phase1_lockdown.sql`,
+   the same way. Anonymous direct writes stop and `/admin` now always needs the code.
+6. **Scheduling and monitoring:** add the 15-minute crontab line on the home server and an
+   external uptime monitor on `/api/health` (both in `docs/OPERATIONS-PHASE1.md`).
+
+Rules worth remembering:
+
+- If the database is paused or down, pages show "Temporarily unavailable". **Un-pause the
+  database before deploying**: a build made while it is down fails on purpose rather than
+  publish an empty shop.
+- Preview deployments must use a separate or already migrated database, never an
+  un-migrated production one.
+- Search engines are kept out (robots.txt, page headers, a one-page sitemap) until
+  `NEXT_PUBLIC_ALLOW_INDEXING` is exactly `true`. Showcase listings are never indexed.
+- To undo before step 5, redeploy the previous deployment. After step 5, run
+  `supabase/rollback/20261123000100_phase1_lockdown_rollback.sql` first.
+
+---
+
 ## Running the site on your own computer (optional)
 
 ```bash
