@@ -2,6 +2,7 @@ import { Resend } from 'resend';
 import type { Lead, LeadReceipt, LeadType } from '@/types';
 import { FEES, LEAD_TYPE_LABELS, SITE } from './constants';
 import { escapeHtml, formatDate } from './format';
+import { STAY_ENQUIRY_NOTICE } from './stays';
 import { getServiceClient } from './supabase/service';
 
 /** Every kind of email the site sends; stored in email_log.template. */
@@ -251,10 +252,6 @@ export function leadConfirmationEmail(receipt: LeadReceipt, context: LeadEmailCo
     related: { type: 'lead', id: receipt.id },
   };
 }
-
-/** The notice shown on /stays and in the stay enquiry confirmation (spec 2.11). */
-export const STAY_ENQUIRY_NOTICE =
-  'This is an enquiry, not a booking. Nothing is reserved until the operator confirms it in writing. RequestLuxury does not take payment for stays.';
 
 export interface StayEnquiryEmailContext {
   name: string;

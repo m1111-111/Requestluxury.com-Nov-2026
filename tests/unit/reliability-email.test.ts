@@ -28,7 +28,8 @@ vi.mock('resend', () => ({
   },
 }));
 
-const { sendEmail, stayEnquiryConfirmationEmail, STAY_ENQUIRY_NOTICE } = await import('@/lib/email');
+const { sendEmail, stayEnquiryConfirmationEmail } = await import('@/lib/email');
+const { STAY_ENQUIRY_NOTICE } = await import('@/lib/stays');
 
 const SECRET_BODY = 'Buyer phone +44 7700 900123 and a private message';
 

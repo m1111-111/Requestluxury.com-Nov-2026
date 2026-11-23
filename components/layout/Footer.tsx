@@ -42,6 +42,9 @@ export function Footer() {
               {service.navLabel}
             </Link>
           ))}
+          <Link href="/stays" className={link}>
+            Villas, chalets and cottages
+          </Link>
         </nav>
         <nav aria-label="Company">
           <p className="eyebrow eyebrow-light mb-4">
