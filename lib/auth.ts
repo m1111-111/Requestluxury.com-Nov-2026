@@ -112,3 +112,9 @@ export function safeNextPath(value: string | null | undefined, fallback = '/acco
   if (path === '/api' || path.startsWith('/api/') || path === '/auth' || path.startsWith('/auth/')) return fallback;
   return url.pathname + url.search + url.hash;
 }
+
+/** Where /admin-mfa sends an admin once verified: a safe path, never back to /admin-mfa itself. */
+export function mfaNextPath(value: string | null | undefined): string {
+  const path = safeNextPath(value, '/admin');
+  return path === '/admin-mfa' || path.startsWith('/admin-mfa?') || path.startsWith('/admin-mfa/') || path.startsWith('/admin-mfa#') ? '/admin' : path;
+}
