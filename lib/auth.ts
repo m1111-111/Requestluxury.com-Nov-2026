@@ -39,8 +39,27 @@ export async function requireAdmin(nextPath = '/admin'): Promise<SessionContext>
   return context;
 }
 
-/** Only same-site relative paths are accepted as a post-sign-in destination. */
+const NEXT_PATH_BASE = 'https://rl.invalid';
+
+/**
+ * Only same-site relative paths are accepted as a post-sign-in destination.
+ * Browsers drop tabs and line breaks inside URLs ("/\t/evil.com" becomes
+ * "//evil.com"), so any control character or whitespace is refused outright, and
+ * the result is re-checked by parsing it against a fixed origin.
+ */
 export function safeNextPath(value: string | null | undefined, fallback = '/account'): string {
-  if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return fallback;
-  return value;
+  if (typeof value !== 'string' || value === '' || value.length > 512) return fallback;
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000- \u007F]/.test(value) || value.includes('\\')) return fallback;
+  if (!value.startsWith('/') || value.startsWith('//')) return fallback;
+  let url: URL;
+  try {
+    url = new URL(value, NEXT_PATH_BASE);
+  } catch {
+    return fallback;
+  }
+  if (url.origin !== NEXT_PATH_BASE) return fallback;
+  const path = url.pathname;
+  if (path === '/api' || path.startsWith('/api/') || path === '/auth' || path.startsWith('/auth/')) return fallback;
+  return url.pathname + url.search + url.hash;
 }
