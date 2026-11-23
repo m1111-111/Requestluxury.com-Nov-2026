@@ -1,13 +1,14 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { BadgeCheck, CreditCard, FileText, MessageCircle, ShieldCheck, Sparkles } from 'lucide-react';
 import { LeadForm } from '@/components/forms/LeadForm';
 import { usePreferences } from '@/components/providers/PreferencesProvider';
 import { Modal } from '@/components/ui/Modal';
 import { FEES, canCheckoutOnline } from '@/lib/constants';
 import { recallContact, rememberContact } from '@/lib/contact-memory';
-import type { Listing } from '@/types';
+import { directBuyAmounts, formatLondonTime, percentLabel } from '@/lib/money';
+import type { AvailabilityResponse, Listing } from '@/types';
 import { AuctionBox } from './AuctionBox';
 
 type Panel = null | 'dossier' | 'whatsapp' | 'checkout';
@@ -29,6 +30,8 @@ export function ContactCard({ listing }: { listing: Listing }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
 
+  const [availability, setAvailability] = useState<AvailabilityResponse | null>(null);
+
   useEffect(() => {
     const remembered = recallContact();
     if (remembered) {
@@ -42,6 +45,32 @@ export function ContactCard({ listing }: { listing: Listing }) {
   const showcaseBlocked = listing.is_showcase && stripeLive;
   const feePercent = (FEES.buyerServiceFeeRate * 100).toFixed(1);
   const dealer = listing.dealer;
+  const sellsOnline = online && !isAuction && (listing.sale_mode === 'direct_buy' || listing.sale_mode === 'hold_deposit');
+
+  const refreshAvailability = useCallback(async () => {
+    try {
+      const response = await fetch(`/api/stripe/availability?listing_id=${listing.id}`, { cache: 'no-store' });
+      if (!response.ok) return;
+      setAvailability((await response.json()) as AvailabilityResponse);
+    } catch {
+      // Without an answer the card shows the item as available; checkout still checks the hold.
+    }
+  }, [listing.id]);
+
+  useEffect(() => {
+    if (sellsOnline) void refreshAvailability();
+  }, [sellsOnline, refreshAvailability]);
+
+  const vatRate = availability?.fee_vat_rate ?? 0;
+  const unavailable = availability?.status === 'reserved' || availability?.status === 'sold';
+  const availabilityLabel =
+    availability?.status === 'sold'
+      ? 'Sold'
+      : availability?.status === 'reserved'
+        ? availability.reserved_until
+          ? `Reserved until ${formatLondonTime(availability.reserved_until)}`
+          : 'Reserved'
+        : null;
 
   const openWhatsApp = async (contact: { name: string; email: string }) => {
     // Open the tab during the click so pop-up blockers allow it, then point it at WhatsApp.
@@ -116,6 +145,8 @@ export function ContactCard({ listing }: { listing: Listing }) {
         tone: response.ok ? 'ok' : 'error',
         text: body.message || body.error || t('form.error'),
       });
+      // Reserved by someone else or sold: show it on the card straight away.
+      if (response.status === 409 || response.status === 410) void refreshAvailability();
     } catch {
       setNotice({ tone: 'error', text: t('form.error') });
     } finally {
@@ -128,7 +159,7 @@ export function ContactCard({ listing }: { listing: Listing }) {
     setPanel('checkout');
   };
 
-  const total = listing.public_price_usd !== null ? listing.public_price_usd * (1 + FEES.buyerServiceFeeRate) : null;
+  const amounts = listing.public_price_usd !== null ? directBuyAmounts(listing.public_price_usd, FEES.buyerServiceFeeRate, vatRate) : null;
 
   return (
     <div className="border border-sand bg-white shadow-card">
@@ -147,15 +178,21 @@ export function ContactCard({ listing }: { listing: Listing }) {
               <p className="mt-2 text-xs text-stone">Converted at today&apos;s indicative rate. Listed in {listing.display_currency}.</p>
             )}
 
-            {online && !showcaseBlocked && listing.sale_mode === 'direct_buy' && total !== null && (
+            {online && !showcaseBlocked && listing.sale_mode === 'direct_buy' && amounts !== null && (
               <dl className="mt-5 space-y-1.5 border-t border-sand pt-4 text-sm">
                 <div className="flex justify-between gap-4">
                   <dt className="text-stone">Buyer&apos;s Service Fee ({feePercent}%)</dt>
-                  <dd>{price(total - (listing.public_price_usd ?? 0))}</dd>
+                  <dd>{price(amounts.feeUsd)}</dd>
                 </div>
+                {amounts.vatUsd > 0 && (
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-stone">VAT on Buyer&apos;s Service Fee ({percentLabel(vatRate)})</dt>
+                    <dd>{price(amounts.vatUsd)}</dd>
+                  </div>
+                )}
                 <div className="flex justify-between gap-4 font-semibold text-obsidian">
-                  <dt>Total today</dt>
-                  <dd>{price(total)}</dd>
+                  <dt>{amounts.vatUsd > 0 ? "Total including Buyer's Service Fee and VAT on the fee" : 'Total today'}</dt>
+                  <dd>{price(amounts.totalUsd)}</dd>
                 </div>
               </dl>
             )}
@@ -165,17 +202,30 @@ export function ContactCard({ listing }: { listing: Listing }) {
                   <dt>Refundable hold deposit</dt>
                   <dd>{price(listing.deposit_amount_usd)}</dd>
                 </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-stone">Hold period: {listing.hold_period_days ?? 7} days</dt>
+                </div>
                 <p className="text-xs leading-relaxed text-stone">
                   Credited against the purchase price. A {feePercent}% Buyer&apos;s Service Fee applies only if you complete through RequestLuxury.
                 </p>
               </dl>
+            )}
+            {sellsOnline && !showcaseBlocked && availabilityLabel && (
+              <p className="mt-4 text-sm font-semibold text-obsidian" role="status">
+                {availabilityLabel}
+              </p>
             )}
           </>
         )}
 
         <div className="mt-6 grid gap-2.5">
           {online && !isAuction && !showcaseBlocked && (
-            <button type="button" onClick={() => beginCheckout(listing.sale_mode === 'direct_buy' ? 'direct_buy' : 'hold_deposit')} className="btn btn-gold w-full">
+            <button
+              type="button"
+              disabled={unavailable}
+              onClick={() => beginCheckout(listing.sale_mode === 'direct_buy' ? 'direct_buy' : 'hold_deposit')}
+              className="btn btn-gold w-full"
+            >
               <CreditCard aria-hidden="true" className="h-4 w-4" />
               {listing.sale_mode === 'direct_buy' ? t('detail.buy') : t('detail.reserve')}
             </button>

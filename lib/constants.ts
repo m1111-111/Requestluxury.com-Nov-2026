@@ -162,6 +162,16 @@ export const FEES = {
   dealerPlansGbp: { pro: 249, elite: 749 } as const,
   /** Card networks decline above this; larger sums are settled by bank transfer through the concierge. */
   maxOnlineChargeMajor: 999_999,
+  /** Days a winning bidder has to pay the auction invoice. */
+  auctionPaymentDays: 7,
+  /** Lifetime of a Stripe Checkout Session (Stripe's minimum is 30 minutes). */
+  checkoutSessionMinutes: 35,
+  /** A checkout hold outlives its session by 5 minutes, so a late payment still finds it. */
+  checkoutHoldMinutes: 40,
+  /** A new hold that has no payment page yet is treated as a double click for this long. */
+  holdPreparingSeconds: 120,
+  /** A bank transfer still awaited after this many days is flagged in /admin. */
+  bankTransferAttentionDays: 7,
 } as const;
 
 /** Tiered lead fee in GBP, mirrored by public.lead_fee_tier_gbp() in the database. */
@@ -192,6 +202,7 @@ export const LEAD_TYPE_LABELS: Record<LeadType, string> = {
   b2b_web_build: 'B2B showroom build',
   education_concierge: 'Education concierge',
   concierge_service: 'Concierge service',
+  stay_enquiry: 'Stay enquiry',
 };
 
 export const LEAD_TYPES = Object.keys(LEAD_TYPE_LABELS) as LeadType[];

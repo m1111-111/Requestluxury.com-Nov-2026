@@ -8,6 +8,7 @@ import { useNow } from '@/components/ui/useNow';
 import { FEES, minimumNextBid } from '@/lib/constants';
 import { recallContact } from '@/lib/contact-memory';
 import { formatNumber, timeLeft } from '@/lib/format';
+import { formatLondonDate, formatUsd } from '@/lib/money';
 import { getBrowserSupabase } from '@/lib/supabase/browser';
 import type { AuctionState, Listing } from '@/types';
 
@@ -65,9 +66,14 @@ export function AuctionBox({ listing, onSettle }: { listing: Listing; onSettle: 
   const hasReserve = state?.has_reserve ?? listing.has_reserve;
   const reserveMet = state?.reserve_met ?? listing.reserve_met;
   const countdown = now !== null ? timeLeft(endTime, now) : null;
-  const ended = countdown ? countdown.ended : Boolean(state?.ended);
+  // The bid form hides when the visitor's clock reaches the end; the result itself comes only from the server.
+  const ended = Boolean(state?.ended || state?.closed) || Boolean(countdown?.ended);
   const closingSoon = Boolean(countdown && !countdown.ended && countdown.totalSeconds <= 120);
   const premiumPercent = Math.round(FEES.auctionPremiumRate * 100);
+  const showcase = state?.is_showcase ?? listing.is_showcase;
+  const awaitingResult = Boolean(state?.ended && !state.closed);
+  const wonAndDue = Boolean(state?.closed && state.i_am_winner && state.settlement_status === 'awaiting_payment' && state.total_usd !== null);
+  const wonAndPaid = Boolean(state?.closed && state.i_am_winner && state.settlement_status === 'paid');
 
   const typed = Number(amount.replace(/[,\s]/g, ''));
   const bidValue = Number.isFinite(typed) && typed > 0 ? typed : minimum;
@@ -154,7 +160,13 @@ export function AuctionBox({ listing, onSettle }: { listing: Listing; onSettle: 
       </p>
       {closingSoon && <p className="mt-3 text-xs font-semibold text-red-700">Closing: a bid now extends the auction by two minutes.</p>}
 
-      {!ended && (
+      {!ended && showcase && (
+        <div className="mt-5 border-t border-sand pt-5">
+          <p className="text-sm leading-relaxed text-charcoal">Showcase lot: illustrative only, bidding is closed.</p>
+        </div>
+      )}
+
+      {!ended && !showcase && (
         <div className="mt-5 border-t border-sand pt-5">
           {!signedIn ? (
             <Link href={`/sign-in?next=${encodeURIComponent(`/listing/${listing.slug}`)}`} className="btn btn-dark w-full">
@@ -197,14 +209,38 @@ export function AuctionBox({ listing, onSettle }: { listing: Listing; onSettle: 
         </div>
       )}
 
-      {ended && state?.i_am_highest && (!hasReserve || reserveMet) && (
+      {awaitingResult && (
+        <div className="mt-5 border-t border-sand pt-5">
+          <p className="text-sm leading-relaxed text-charcoal">This auction has ended. The result is being confirmed.</p>
+        </div>
+      )}
+
+      {wonAndDue && state && (
         <div className="mt-5 border-t border-sand pt-5">
           <p className="text-sm leading-relaxed text-charcoal">
-            Congratulations, you won this lot. Settle {price(current * (1 + FEES.auctionPremiumRate))} (hammer price plus {premiumPercent}% premium) to complete the purchase.
+            Congratulations, you won this lot. Total due {formatUsd(state.total_usd ?? 0)} (hammer price, {premiumPercent}% premium
+            {(state.vat_usd ?? 0) > 0 ? ', VAT on the premium' : ''}).
+            {state.payment_due_at ? ` Please pay by ${formatLondonDate(state.payment_due_at)}.` : ''}
           </p>
           <button type="button" onClick={onSettle} className="btn btn-dark mt-4 w-full">
             Settle via Stripe
           </button>
+          {state.invoice_number && (
+            <Link href={`/invoice/${encodeURIComponent(state.invoice_number)}`} className="btn btn-outline mt-2.5 w-full">
+              View invoice
+            </Link>
+          )}
+        </div>
+      )}
+
+      {wonAndPaid && state && (
+        <div className="mt-5 border-t border-sand pt-5">
+          <p className="text-sm leading-relaxed text-charcoal">Congratulations, you won this lot. Your payment has been received.</p>
+          {state.invoice_number && (
+            <Link href={`/invoice/${encodeURIComponent(state.invoice_number)}`} className="btn btn-outline mt-4 w-full">
+              View invoice
+            </Link>
+          )}
         </div>
       )}
 

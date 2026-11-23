@@ -63,12 +63,19 @@ export async function findOrCreateCustomer(stripe: Stripe, email: string, name: 
  * only when it is enabled in the account's payment method settings, so bank transfer
  * appears as soon as it is switched on in the Dashboard. If the bank-transfer setup is
  * rejected, the session is created again with cards only, so checkout is never blocked.
+ *
+ * With `expiresInMinutes` the session's expires_at is computed immediately before each create
+ * attempt (after the customer lookup, and again on the cards-only retry), so a checkout hold that
+ * outlives the session by a fixed margin always outlives it. Stripe's minimum is 30 minutes.
  */
 export async function createCheckoutSession(
   stripe: Stripe,
   params: Stripe.Checkout.SessionCreateParams,
   bankTransfer: { currency: ChargeCurrency; email: string; name: string } | null,
+  options: { expiresInMinutes?: number } = {},
 ): Promise<Stripe.Checkout.Session> {
+  const expiry = (): Pick<Stripe.Checkout.SessionCreateParams, 'expires_at'> =>
+    options.expiresInMinutes ? { expires_at: Math.floor(Date.now() / 1000) + options.expiresInMinutes * 60 } : {};
   if (bankTransfer) {
     try {
       const customer = await findOrCreateCustomer(stripe, bankTransfer.email, bankTransfer.name);
@@ -78,6 +85,7 @@ export async function createCheckoutSession(
         customer_email: undefined,
         allowed_payment_method_types: ['card', 'customer_balance'],
         payment_method_options: { customer_balance: bankTransferOptions(bankTransfer.currency) },
+        ...expiry(),
       };
       return await stripe.checkout.sessions.create(withTransfer);
     } catch (error) {
@@ -85,7 +93,7 @@ export async function createCheckoutSession(
       console.warn(`[stripe] Bank transfer unavailable, retrying with cards only: ${reason}`);
     }
   }
-  return stripe.checkout.sessions.create({ ...params, allowed_payment_method_types: ['card'] });
+  return stripe.checkout.sessions.create({ ...params, allowed_payment_method_types: ['card'], ...expiry() });
 }
 
 export function formatMinor(amountMinor: number | null | undefined, currency: string | null | undefined): string {

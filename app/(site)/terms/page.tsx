@@ -12,7 +12,7 @@ export default function TermsPage() {
   const fee = (FEES.buyerServiceFeeRate * 100).toFixed(1);
   const premium = Math.round(FEES.auctionPremiumRate * 100);
   return (
-    <ProsePage eyebrow="Legal" title="Terms of Use" updated="14 November 2026">
+    <ProsePage eyebrow="Legal" title="Terms of Use" updated="23 November 2026">
       <p>
         These terms govern your use of requestluxury.com (the “Platform”), operated by RequestLuxury (“we”, “us”). By using the Platform you agree to them. If you
         do not agree, please do not use the Platform.
@@ -49,8 +49,12 @@ export default function TermsPage() {
       <h2>5. Online purchases, deposits and fees</h2>
       <p>
         Where a listing offers online checkout, payment is processed by Stripe. A Buyer&apos;s Service Fee of {fee}% is added to purchases made through the Platform and
-        shown before payment. A hold deposit asks the Partner to reserve the asset for the period stated on the listing; it is credited against the purchase
-        price, or refunded if you decide not to proceed within that period or if the asset does not match its description.
+        shown before payment. VAT is charged on that fee only where a VAT line is shown before you pay; VAT is never added to the price of the asset itself.
+      </p>
+      <p>
+        A hold deposit reserves the asset for the hold period shown on the listing, starting when we receive the deposit. During that period we do not offer the
+        asset to anyone else on the Platform, and we ask the Partner to hold it for you. The deposit is credited against the purchase price, or refunded if you
+        decide not to proceed within that period or if the asset does not match its description. Refunds are arranged by our concierge desk.
       </p>
       <p>Your statutory rights as a consumer, where they apply, are not affected.</p>
 
@@ -58,13 +62,19 @@ export default function TermsPage() {
       <p>
         Bidding is open to verified account holders. Each bid is a binding offer to buy at that price. A bid placed in the final two minutes extends the auction
         by two minutes. If you are the highest bidder when the auction closes and any reserve has been met, you agree to pay the hammer price plus a Winning
-        Bidder Premium of {premium}%. We may cancel a bid or an auction where we reasonably suspect error, fraud or manipulation.
+        Bidder Premium of {premium}%. VAT is charged on the premium only where your invoice shows a VAT line; it is never charged on the hammer price. We
+        issue the invoice when the auction closes, and payment is due within {FEES.auctionPaymentDays} days of the invoice. We may cancel a bid or an auction
+        where we reasonably suspect error, fraud or manipulation.
       </p>
 
       <h2>7. Concierge and partner services</h2>
       <p>
         Charter, foreign exchange, insurance, education and residency services are provided by third parties under their own terms. We act as an introducer and
         may receive a referral fee. Regulated services are provided only by the authorised firm to which you are introduced.
+      </p>
+      <p>
+        For villas, chalets and cottages we act only as an introducer. We pass your enquiry to a suitable operator. The operator contracts with you, sets the price
+        and takes all payments and deposits. The operator may pay us a commission.
       </p>
 
       <h2>8. Accounts and acceptable use</h2>
