@@ -277,8 +277,10 @@ services to the same enquiry.
 7. Keep the `pg_dump` connection string outside the repository; run the first restore
    drill (section 8).
 8. Check Stripe's bank-transfer (customer balance) expiry setting. How long an unpaid
-   transfer stays open is UNKNOWN, which is why reservations awaiting a bank transfer
-   are never released automatically.
+   transfer stays open is UNKNOWN. Reservations awaiting a bank transfer are released
+   automatically after 14 days (or by an admin with "Release" in `/admin`); if the money
+   arrives after that and the item has been sold to someone else, the payment is flagged
+   for a refund.
 9. Check the Resend sending quota.
 10. Say whether Cloudflare proxies the domain in front of Vercel (the rate limits key on
     the visitor's address; behind Cloudflare every visitor would share its addresses).
