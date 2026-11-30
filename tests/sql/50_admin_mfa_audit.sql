@@ -204,6 +204,30 @@ select rlt.check(public.admin_money_attention() is null, '(a) admin_money_attent
 select rlt.expect_error(format('select public.log_admin_action(%L)', 'admin.test'), '42501');
 reset role;
 
+-- (a2) aal2 is not enough on its own: the authenticator-app (TOTP) proof must be under 12 hours old,
+-- the same rule as the /admin pages (lib/admin-access.ts).
+select set_config('request.jwt.claims', json_build_object('sub', rlt.id('admin'), 'role', 'authenticated', 'aal', 'aal2',
+  'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now() - interval '30 days')::bigint)))::text, true);
+set local role authenticated;
+select rlt.check(not public.is_admin(), '(a2) is_admin() false with a TOTP proof 30 days old');
+select rlt.check((select count(*) from public.leads) = 0, '(a2) leads hidden with a stale TOTP proof');
+reset role;
+select set_config('request.jwt.claims', json_build_object('sub', rlt.id('admin'), 'role', 'authenticated', 'aal', 'aal2',
+  'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now() - interval '11 hours')::bigint)))::text, true);
+set local role authenticated;
+select rlt.check(public.is_admin(), '(a2) is_admin() true with a TOTP proof 11 hours old');
+reset role;
+select set_config('request.jwt.claims', json_build_object('sub', rlt.id('admin'), 'role', 'authenticated', 'aal', 'aal2',
+  'amr', json_build_array(json_build_object('method', 'password', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+set local role authenticated;
+select rlt.check(not public.is_admin(), '(a2) is_admin() false at aal2 without a TOTP proof');
+reset role;
+select set_config('request.jwt.claims', json_build_object('sub', rlt.id('admin'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
+set local role authenticated;
+select rlt.check(not public.is_admin(), '(a2) is_admin() false at aal2 with no amr claim');
+reset role;
+select rlt.logout();
+
 -- (b) With the second factor (aal2) the admin has full access.
 select rlt.login(rlt.id('admin'), 'aal2');
 set local role authenticated;

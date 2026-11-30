@@ -512,6 +512,96 @@ begin
 end;
 $$;
 
+-- (l2) A lot below its reserve has no frozen premium, VAT or invoice, so it cannot be marked paid;
+-- an admin can still cancel it.
+select rlt.put('rnm_result', to_jsonb((select id from public.auction_results where listing_id = rlt.id('rnm'))));
+select rlt.login(rlt.id('admin'), 'aal2');
+set local role authenticated;
+select rlt.expect_error(format('select public.admin_set_auction_result_status(%L, %L, %L)',
+                               rlt.id('rnm_result'), 'paid', 'Accepted below reserve'),
+                        '22023', 'A lot whose reserve was not met cannot be marked paid');
+select rlt.check(public.admin_set_auction_result_status(rlt.id('rnm_result'), 'cancelled', 'Seller declined the top bid') is not null,
+                 '(l2) a reserve-not-met result can be cancelled');
+reset role;
+select rlt.logout();
+select rlt.check((select status from public.auction_results where id = rlt.id('rnm_result')) = 'cancelled', '(l2) result cancelled');
+
+-- (l3) Another member cannot read a result they did not win; the winner and an admin (aal2) can.
+select rlt.login(rlt.id('alice'));
+set local role authenticated;
+select rlt.check((select count(*) from public.auction_results where listing_id = rlt.id('sold')) = 0, '(l3) another member sees no result');
+reset role;
+select rlt.login(rlt.id('bob'));
+set local role authenticated;
+select rlt.check((select count(*) from public.auction_results where listing_id = rlt.id('sold')) = 1, '(l3) the winner sees the result');
+reset role;
+select rlt.login(rlt.id('admin'), 'aal2');
+set local role authenticated;
+select rlt.check((select count(*) from public.auction_results where listing_id = rlt.id('sold')) = 1, '(l3) an admin sees the result');
+reset role;
+select rlt.logout();
+
+-- (l4) Cancelling a result ends the winner's open settlement reservation; a payment made on that
+-- session afterwards is flagged for a refund and never turns the result back into a sale.
+do $$
+declare
+  v_lot  uuid := rlt.listing(rlt.id('dealer'), 'timed_auction');
+  v_hold jsonb;
+begin
+  perform rlt.put('cancel_lot', to_jsonb(v_lot));
+  perform rlt.bid(v_lot, rlt.id('bob'), 3000);
+  perform rlt.end_auction(v_lot);
+  perform rlt.put('cancel_result', to_jsonb((public.close_auction(v_lot, 0.06, 0, 7) ->> 'result_id')::uuid));
+  v_hold := public.reserve_listing(v_lot, 'auction_settlement', 'bob-10@example.com', rlt.id('bob'));
+  perform public.attach_hold_session((v_hold ->> 'hold_id')::uuid, 'cs_cancel_10', now() + interval '35 minutes');
+  perform rlt.put('cancel_hold', v_hold -> 'hold_id');
+end;
+$$;
+select rlt.login(rlt.id('admin'), 'aal2');
+set local role authenticated;
+select public.admin_set_auction_result_status(rlt.id('cancel_result'), 'cancelled', 'Winner withdrew, cancelled');
+reset role;
+select rlt.logout();
+do $$
+declare
+  v jsonb;
+begin
+  perform rlt.check((select status from public.listing_holds where id = rlt.id('cancel_hold')) = 'released', '(l4) cancel releases the settlement hold');
+  v := public.apply_checkout_session('cs_cancel_10', 'pi_cancel_10', 'paid',
+         jsonb_build_object('kind', 'auction_settlement', 'listing_id', rlt.id('cancel_lot')), 'bob-10@example.com', 3180, 'usd');
+  perform rlt.check((v -> 'hold' ->> 'conflict')::boolean and v ->> 'needs_attention' = 'double_sale_refund_required',
+                    '(l4) payment after cancel is flagged: ' || v::text);
+  perform rlt.check((select status = 'cancelled' and status_note = 'Winner withdrew, cancelled' and payment_id is null
+                       from public.auction_results where id = rlt.id('cancel_result')), '(l4) result stays cancelled');
+  perform rlt.check((select moderation_status from public.listings where id = rlt.id('cancel_lot')) = 'approved', '(l4) listing not archived');
+end;
+$$;
+
+-- Problem 10: a buyer may place at most 30 bids a minute through the database. Obviously invalid
+-- bids are refused before the lot's row lock is taken.
+do $$
+begin
+  perform rlt.put('rl_bidder', to_jsonb(rlt.user('ratelimit-10@example.com', true)));
+  perform rlt.put('rl_lot', to_jsonb(rlt.listing(rlt.id('dealer'), 'timed_auction')));
+end;
+$$;
+select rlt.login(rlt.id('rl_bidder'));
+set local role authenticated;
+do $$
+begin
+  for i in 1..30 loop
+    insert into public.auction_bids (listing_id, bidder_id, bid_amount_usd) values (rlt.id('rl_lot'), rlt.id('rl_bidder'), 1000 * i);
+  end loop;
+end;
+$$;
+select rlt.expect_error(format('insert into public.auction_bids (listing_id, bidder_id, bid_amount_usd) values (%L, %L, 31000)',
+                               rlt.id('rl_lot'), rlt.id('rl_bidder')), 'PT429');
+select rlt.expect_error(format('insert into public.auction_bids (listing_id, bidder_id, bid_amount_usd) values (%L, %L, 500)',
+                               rlt.id('rl_lot'), rlt.id('rl_bidder')), '22023', 'The minimum bid is now USD%');
+reset role;
+select rlt.logout();
+select rlt.check((select bid_count from public.listings where id = rlt.id('rl_lot')) = 30, 'exactly 30 bids accepted');
+
 -- Bad close arguments are refused.
 select rlt.expect_error(format('select public.close_auction(%L, 0.9, 0, 7)', rlt.id('future')), '22023');
 select rlt.expect_error(format('select public.close_auction(%L, 0.06, 0.5, 7)', rlt.id('future')), '22023');

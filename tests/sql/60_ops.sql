@@ -282,6 +282,32 @@ begin
                                   jsonb_set(v_ok, '{destination}', '"X"')::text), '22023');
   perform rlt.expect_error(format('insert into public.leads (lead_type, buyer_name, buyer_email, metadata) values (%L, %L, %L, %L::jsonb)',
                                   'stay_enquiry', 'Guest', 'guest-60@example.com', (v_ok || '{"flight":"LHR-GVA"}'::jsonb)::text), '22023');
+  -- Single values only, one date range, one party (the same rules as parseStayEnquiry).
+  perform rlt.expect_error(format('select public.create_lead(%L, %L, %L, null, null, null, %L::jsonb)', 'stay_enquiry', 'Guest', 'guest-60@example.com',
+                                  jsonb_set(v_ok, '{source}', '{"flight":"LHR-GVA","car_hire":"SUV","ski_pass":true,"price_gbp":25000}')::text),
+                           '22023', 'A stay enquiry covers one property and one stay only');
+  perform rlt.expect_error(format('select public.create_lead(%L, %L, %L, null, null, null, %L::jsonb)', 'stay_enquiry', 'Guest', 'guest-60@example.com',
+                                  jsonb_set(v_ok, '{destination}', '["Verbier","Zermatt"]')::text), '22023');
+  perform rlt.expect_error(format('select public.create_lead(%L, %L, %L, null, null, null, %L::jsonb)', 'stay_enquiry', 'Guest', 'guest-60@example.com',
+                                  jsonb_set(v_ok, '{arrival}', '["2027-01-09","2027-02-06"]')::text), '22023');
+  perform rlt.expect_error(format('select public.create_lead(%L, %L, %L, null, null, null, %L::jsonb)', 'stay_enquiry', 'Guest', 'guest-60@example.com',
+                                  (v_ok - 'source')::text), '22023');
+  perform rlt.expect_error(format('select public.create_lead(%L, %L, %L, null, null, null, %L::jsonb)', 'stay_enquiry', 'Guest', 'guest-60@example.com',
+                                  jsonb_set(v_ok, '{adults}', '0')::text), '22023');
+  perform rlt.expect_error(format('select public.create_lead(%L, %L, %L, null, null, null, %L::jsonb)', 'stay_enquiry', 'Guest', 'guest-60@example.com',
+                                  jsonb_set(v_ok, '{adults}', '2.5')::text), '22023');
+  perform rlt.expect_error(format('select public.create_lead(%L, %L, %L, null, null, null, %L::jsonb)', 'stay_enquiry', 'Guest', 'guest-60@example.com',
+                                  (v_ok - 'adults')::text), '22023');
+  perform rlt.expect_error(format('select public.create_lead(%L, %L, %L, null, null, null, %L::jsonb)', 'stay_enquiry', 'Guest', 'guest-60@example.com',
+                                  jsonb_set(v_ok, '{children}', '31')::text), '22023');
+  perform rlt.expect_error(format('select public.create_lead(%L, %L, %L, null, null, null, %L::jsonb)', 'stay_enquiry', 'Guest', 'guest-60@example.com',
+                                  jsonb_set(v_ok, '{departure}', '"2027-01-10"')::text), '22023');
+  perform rlt.expect_error(format('select public.create_lead(%L, %L, %L, null, null, null, %L::jsonb)', 'stay_enquiry', 'Guest', 'guest-60@example.com',
+                                  jsonb_set(v_ok, '{departure}', '"2027-03-12"')::text), '22023');
+  perform rlt.expect_error(format('select public.create_lead(%L, %L, %L, null, null, null, %L::jsonb)', 'stay_enquiry', 'Guest', 'guest-60@example.com',
+                                  jsonb_set(v_ok, '{arrival}', '"next week"')::text), '22023');
+  perform rlt.expect_error(format('select public.create_lead(%L, %L, %L, null, null, null, %L::jsonb)', 'stay_enquiry', 'Guest', 'guest-60@example.com',
+                                  jsonb_set(v_ok, '{arrival}', '"2027-13-40"')::text), '22023');
   -- A valid enquiry is accepted with no lead fee, even with a budget.
   perform public.create_lead('stay_enquiry', 'Guest', 'guest-60@example.com', null, 'Ski week', null, v_ok);
   select * into v_lead from public.leads where buyer_email = 'guest-60@example.com' and lead_type = 'stay_enquiry';

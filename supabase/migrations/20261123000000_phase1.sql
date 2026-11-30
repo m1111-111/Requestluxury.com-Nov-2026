@@ -393,6 +393,8 @@ declare
   v_status     text;
   v_arrival    date;
   v_departure  date;
+  v_adults     numeric;
+  v_children   numeric;
 begin
   new.id          := coalesce(new.id, gen_random_uuid());
   new.buyer_name  := btrim(new.buyer_name);
@@ -413,22 +415,25 @@ begin
        or coalesce(new.metadata ->> 'source', '') <> 'stays'
        or coalesce(new.metadata ->> 'stay_type', '') not in ('villa', 'chalet', 'cottage')
        or char_length(btrim(coalesce(new.metadata ->> 'destination', ''))) not between 2 and 120
-       or coalesce(new.metadata ->> 'arrival', '') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
-       or coalesce(new.metadata ->> 'departure', '') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
-       or case when coalesce(new.metadata ->> 'adults', '') ~ '^[0-9]{1,2}$'
-               then (new.metadata ->> 'adults')::int not between 1 and 30 else true end
-       or (new.metadata ? 'children'
-           and case when coalesce(new.metadata ->> 'children', '') ~ '^[0-9]{1,2}$'
-                    then (new.metadata ->> 'children')::int > 30 else true end) then
+       or char_length(coalesce(new.metadata ->> 'arrival', '')) <> 10
+       or char_length(coalesce(new.metadata ->> 'departure', '')) <> 10
+       or substr(new.metadata ->> 'arrival', 5, 1) <> '-' or substr(new.metadata ->> 'arrival', 8, 1) <> '-'
+       or substr(new.metadata ->> 'departure', 5, 1) <> '-' or substr(new.metadata ->> 'departure', 8, 1) <> '-' then
       raise exception 'A stay enquiry covers one property and one stay only' using errcode = '22023';
     end if;
+    -- Dates as YYYY-MM-DD, whole numbers of guests. No regular expressions here: a dollar sign
+    -- inside this function body confuses the Supabase CLI's statement splitter.
     begin
       v_arrival   := (new.metadata ->> 'arrival')::date;
       v_departure := (new.metadata ->> 'departure')::date;
+      v_adults    := (new.metadata ->> 'adults')::numeric;
+      v_children  := coalesce((new.metadata ->> 'children')::numeric, 0);
     exception when others then
       raise exception 'A stay enquiry covers one property and one stay only' using errcode = '22023';
     end;
-    if v_departure <= v_arrival or v_departure - v_arrival > 60 then
+    if v_departure <= v_arrival or v_departure - v_arrival > 60
+       or v_adults is null or v_adults <> trunc(v_adults) or v_adults not between 1 and 30
+       or v_children <> trunc(v_children) or v_children not between 0 and 30 then
       raise exception 'A stay enquiry covers one property and one stay only' using errcode = '22023';
     end if;
     new.lead_fee_tier_gbp := 0;

@@ -189,6 +189,13 @@ begin
   perform rlt.put('roll', to_jsonb(rlt.listing(v_dealer, 'direct_buy')));
   perform rlt.put('rejected', to_jsonb(rlt.listing(v_dealer, 'direct_buy', p_status => 'rejected')));
   perform rlt.put('inquire', to_jsonb(rlt.listing(v_dealer, 'inquire_only')));
+  perform rlt.put('bank2', to_jsonb(rlt.listing(v_dealer, 'direct_buy')));
+  perform rlt.put('old1',  to_jsonb(rlt.listing(v_dealer, 'direct_buy')));
+  perform rlt.put('old2',  to_jsonb(rlt.listing(v_dealer, 'direct_buy')));
+  perform rlt.put('old3',  to_jsonb(rlt.listing(v_dealer, 'direct_buy')));
+  perform rlt.put('dep2',  to_jsonb(rlt.listing(v_dealer, 'hold_deposit')));
+  perform rlt.put('early', to_jsonb(rlt.listing(v_dealer, 'direct_buy')));
+  perform rlt.put('admin', to_jsonb(rlt.user('admin-20@example.com', false, 'admin')));
 end;
 $$;
 
@@ -417,7 +424,7 @@ begin
 end;
 $$;
 
--- (g) A bank transfer keeps the hold until it is paid or fails; it never expires on its own.
+-- (g) A bank transfer keeps the hold until it is paid or fails (for 14 days at most, see (g2)).
 do $$
 declare
   v_hold jsonb := public.reserve_listing(rlt.id('bank'), 'direct_buy', 'bank-20@example.com');
@@ -434,9 +441,9 @@ begin
   perform rlt.check((select status from public.listing_holds where id = h.id) = 'active', '(g) release_expired_holds leaves it');
   perform rlt.check(rlt.expect_error(format('select public.reserve_listing(%L, %L, %L)', rlt.id('bank'), 'direct_buy', 'other-20@example.com'), 'PT409') = '',
                     '(g) PT409 detail is empty while a bank transfer is pending');
-  -- (m) a pending bank transfer does not block the same email elsewhere.
-  perform rlt.check(public.reserve_listing(rlt.id('rel2'), 'direct_buy', 'bank-20@example.com') is not null, '(m) pending hold does not count');
-  perform public.release_listing_hold((public.reserve_listing(rlt.id('rel2'), 'direct_buy', 'bank-20@example.com') ->> 'hold_id')::uuid);
+  -- (m) a pending bank transfer counts: the same email cannot take a second item off sale.
+  perform rlt.expect_error(format('select public.reserve_listing(%L, %L, %L)', rlt.id('rel2'), 'direct_buy', 'bank-20@example.com'),
+                           'PT429', 'You already have another item reserved.%');
   v := public.apply_checkout_session('cs_bank', null, 'failed', jsonb_build_object('kind', 'direct_buy', 'listing_id', rlt.id('bank')), null, 100, 'usd');
   perform rlt.check((select status from public.listing_holds where id = h.id) = 'released', '(g) failed afterwards releases');
 end;
@@ -571,6 +578,150 @@ begin
   perform rlt.expect_error(format('select public.reserve_listing(%L, %L, %L, %L)', v_lot, 'auction_settlement', 'winner-20@example.com', v_winner), 'PT410');
 end;
 $$;
+
+-- (g2) A pending bank transfer keeps the item for 14 days at most; then it is released.
+do $$
+declare
+  v_hold jsonb := public.reserve_listing(rlt.id('bank2'), 'direct_buy', 'bank2-20@example.com');
+  v      jsonb;
+  v_id   uuid := (v_hold ->> 'hold_id')::uuid;
+begin
+  perform public.attach_hold_session(v_id, 'cs_bank2', now() + interval '35 minutes');
+  v := public.apply_checkout_session('cs_bank2', null, 'pending', jsonb_build_object('kind', 'direct_buy', 'listing_id', rlt.id('bank2')), null, 100, 'usd');
+  update public.listing_holds set payment_pending_at = now() - interval '13 days' where id = v_id;
+  perform rlt.check(public.release_expired_holds() = 0 and (select status from public.listing_holds where id = v_id) = 'active',
+                    '(g2) still held after 13 days');
+  perform rlt.check(public.listing_availability(rlt.id('bank2')) ->> 'status' = 'reserved', '(g2) reserved after 13 days');
+  update public.listing_holds set payment_pending_at = now() - interval '15 days' where id = v_id;
+  perform rlt.check(public.listing_availability(rlt.id('bank2')) ->> 'status' = 'available', '(g2) available after 14 days');
+  perform rlt.check(public.release_expired_holds() >= 1, '(g2) release_expired_holds releases it after 14 days');
+  perform rlt.check((select status from public.listing_holds where id = v_id) = 'released', '(g2) the hold is released');
+  -- The email may reserve again once the stale transfer has ended.
+  v := public.reserve_listing(rlt.id('w'), 'direct_buy', 'bank2-20@example.com');
+  perform rlt.check(not (v ->> 'existing')::boolean, '(g2) the email is free again');
+  perform public.release_listing_hold((v ->> 'hold_id')::uuid);
+end;
+$$;
+
+-- (o) An admin (aal2) can release a reservation by hand, with a note; it is audited. Nobody else can.
+select rlt.put('o_hold', public.reserve_listing(rlt.id('old3'), 'direct_buy', 'o-20@example.com') -> 'hold_id');
+select rlt.login(rlt.id('buyer'));
+set local role authenticated;
+select rlt.expect_error(format('select public.admin_release_listing_hold(%L, %L)', rlt.id('o_hold'), 'Not mine to release'), '42501');
+reset role;
+select rlt.login(rlt.id('admin'), 'aal1');
+set local role authenticated;
+select rlt.expect_error(format('select public.admin_release_listing_hold(%L, %L)', rlt.id('o_hold'), 'Password-only session'), '42501');
+reset role;
+select rlt.login(rlt.id('admin'), 'aal2');
+set local role authenticated;
+select rlt.expect_error(format('select public.admin_release_listing_hold(%L, %L)', rlt.id('o_hold'), 'x'), '22023');
+select rlt.expect_error(format('select public.admin_release_listing_hold(%L, %L)', gen_random_uuid(), 'No such hold'), '22023');
+select rlt.check(public.admin_release_listing_hold(rlt.id('o_hold'), 'Buyer confirmed the transfer will not be sent') ->> 'status' = 'released',
+                 '(o) admin released the hold');
+select rlt.expect_error(format('select public.admin_release_listing_hold(%L, %L)', rlt.id('o_hold'), 'Second time'), '22023',
+                        'This reservation has already ended');
+reset role;
+select rlt.logout();
+select rlt.check(public.listing_availability(rlt.id('old3')) ->> 'status' = 'available', '(o) the item is available again');
+select rlt.check(exists (select 1 from public.audit_log a where a.action = 'listing_holds.release' and a.target_id = rlt.id('o_hold')::text
+                         and a.actor_role = 'admin'), '(o) release audited');
+select rlt.anon();
+set local role anon;
+select rlt.expect_error(format('select public.admin_release_listing_hold(%L, %L)', rlt.id('o_hold'), 'Anonymous'), '42501');
+reset role;
+select rlt.logout();
+
+-- (p) Sessions opened before holds existed (no hold): the first payment sells the item and is
+-- recorded as a converted hold, so a second one is flagged and never sold twice.
+do $$
+declare
+  v jsonb;
+begin
+  v := public.apply_checkout_session('cs_p1a', 'pi_p1a', 'paid', jsonb_build_object('kind', 'direct_buy', 'listing_id', rlt.id('old1')),
+                                     'p1a-20@example.com', 100, 'usd');
+  perform rlt.check(v -> 'hold' ->> 'status' = 'converted' and not (v -> 'hold' ->> 'conflict')::boolean, '(p) first old session sells: ' || v::text);
+  perform rlt.check((select moderation_status from public.listings where id = rlt.id('old1')) = 'archived', '(p) listing archived');
+  perform rlt.check((select count(*) from public.listing_holds where listing_id = rlt.id('old1') and status = 'converted'
+                       and stripe_session_id = 'cs_p1a') = 1, '(p) the sale is recorded as a converted hold');
+  v := public.apply_checkout_session('cs_p1b', 'pi_p1b', 'paid', jsonb_build_object('kind', 'direct_buy', 'listing_id', rlt.id('old1')),
+                                     'p1b-20@example.com', 100, 'usd');
+  perform rlt.check((v -> 'hold' ->> 'conflict')::boolean and v ->> 'needs_attention' = 'double_sale_refund_required',
+                    '(p) second old session flagged: ' || v::text);
+  perform rlt.check((select count(*) from public.listing_holds where listing_id = rlt.id('old1') and status = 'converted') = 1,
+                    '(p) still one sale');
+end;
+$$;
+-- (p2) An old session paid while a new-code buyer holds the item is flagged; the holder then buys it.
+do $$
+declare
+  v_hold jsonb := public.reserve_listing(rlt.id('old2'), 'direct_buy', 'holder-20@example.com');
+  v      jsonb;
+begin
+  perform public.attach_hold_session((v_hold ->> 'hold_id')::uuid, 'cs_b96', now() + interval '35 minutes');
+  v := public.apply_checkout_session('cs_a96', 'pi_a96', 'paid', jsonb_build_object('kind', 'direct_buy', 'listing_id', rlt.id('old2')),
+                                     'old-20@example.com', 100, 'usd');
+  perform rlt.check((v -> 'hold' ->> 'conflict')::boolean and v ->> 'needs_attention' = 'double_sale_refund_required',
+                    '(p2) old session flagged while another buyer holds the item: ' || v::text);
+  perform rlt.check((select moderation_status from public.listings where id = rlt.id('old2')) = 'approved', '(p2) listing untouched');
+  v := public.apply_checkout_session('cs_b96', 'pi_b96', 'paid', jsonb_build_object('kind', 'direct_buy', 'listing_id', rlt.id('old2')),
+                                     'holder-20@example.com', 100, 'usd');
+  perform rlt.check(v -> 'hold' ->> 'status' = 'converted' and not (v -> 'hold' ->> 'conflict')::boolean, '(p2) the holder buys it');
+  perform rlt.check((select count(*) from public.listing_holds where listing_id = rlt.id('old2') and status = 'converted') = 1,
+                    '(p2) one sale');
+  -- An old session for an item already archived (sold) is flagged too.
+  v := public.apply_checkout_session('cs_c96', 'pi_c96', 'paid', jsonb_build_object('kind', 'direct_buy', 'listing_id', rlt.id('old2')),
+                                     'late-old-20@example.com', 100, 'usd');
+  perform rlt.check((v -> 'hold' ->> 'conflict')::boolean, '(p2) old session on a sold item flagged');
+end;
+$$;
+
+-- (q) A refunded hold deposit releases its reservation.
+do $$
+declare
+  v_hold jsonb := public.reserve_listing(rlt.id('dep2'), 'hold_deposit', 'dep2-20@example.com');
+  v      jsonb;
+begin
+  perform public.attach_hold_session((v_hold ->> 'hold_id')::uuid, 'cs_dep2', now() + interval '35 minutes');
+  v := public.apply_checkout_session('cs_dep2', 'pi_dep2', 'paid', jsonb_build_object('kind', 'hold_deposit', 'listing_id', rlt.id('dep2')),
+                                     'dep2-20@example.com', 500, 'usd');
+  perform rlt.check(public.listing_availability(rlt.id('dep2')) ->> 'status' = 'reserved', '(q) deposit paid: reserved');
+  v := public.record_charge_refund('pi_dep2', 'evt_refund_dep2');
+  perform rlt.check((v ->> 'matched')::int = 1 and (v ->> 'refunded')::int = 1 and (v ->> 'holds_released')::int = 1, '(q) refund recorded: ' || v::text);
+  perform rlt.check((select status from public.payments where stripe_session_id = 'cs_dep2') = 'refunded', '(q) payment refunded');
+  perform rlt.check((select status from public.listing_holds where id = (v_hold ->> 'hold_id')::uuid) = 'released', '(q) hold released');
+  perform rlt.check(public.listing_availability(rlt.id('dep2')) ->> 'status' = 'available', '(q) available again');
+  -- The same refund again changes nothing.
+  v := public.record_charge_refund('pi_dep2', 'evt_refund_dep2');
+  perform rlt.check((v ->> 'refunded')::int = 0, '(q) a repeated refund is a no-op');
+  perform rlt.expect_error('select public.record_charge_refund(null, null)', '22023');
+end;
+$$;
+
+-- (r) A refund that arrives before its payment is recorded is not lost: the payment is recorded
+-- as refunded and sells nothing.
+do $$
+declare
+  v_hold jsonb := public.reserve_listing(rlt.id('early'), 'direct_buy', 'early-20@example.com');
+  v      jsonb;
+begin
+  perform public.attach_hold_session((v_hold ->> 'hold_id')::uuid, 'cs_early', now() + interval '35 minutes');
+  v := public.record_charge_refund('pi_early', 'evt_refund_early');
+  perform rlt.check((v ->> 'matched')::int = 0, '(r) no payment yet');
+  v := public.apply_checkout_session('cs_early', 'pi_early', 'paid', jsonb_build_object('kind', 'direct_buy', 'listing_id', rlt.id('early')),
+                                     'early-20@example.com', 100, 'usd');
+  perform rlt.check(v ->> 'status' = 'refunded', '(r) recorded as refunded: ' || v::text);
+  perform rlt.check((select moderation_status from public.listings where id = rlt.id('early')) = 'approved', '(r) listing not archived');
+  perform rlt.check((select status from public.listing_holds where id = (v_hold ->> 'hold_id')::uuid) = 'released', '(r) hold released');
+  perform rlt.check(public.listing_availability(rlt.id('early')) ->> 'status' = 'available', '(r) item available');
+end;
+$$;
+select rlt.login(rlt.id('buyer'));
+set local role authenticated;
+select rlt.expect_error(format('select public.record_charge_refund(%L, %L)', 'pi_x', 'evt_x'), '42501');
+select rlt.expect_error('select count(*) from public.stripe_refunds', '42501');
+reset role;
+select rlt.logout();
 
 -- An admin sees active holds; another member sees none.
 select rlt.login(rlt.id('buyer'));
