@@ -13,7 +13,8 @@ import { Logo } from './Logo';
 
 export function Header() {
   const { t } = usePreferences();
-  const pathname = usePathname();
+  // Null only on the pages-router error page (pages/500.tsx), which never renders this.
+  const pathname = usePathname() ?? '';
   const { ids } = useSaved();
   const [menuOpen, setMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);

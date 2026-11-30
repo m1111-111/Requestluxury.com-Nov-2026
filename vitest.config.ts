@@ -6,6 +6,8 @@ export default defineConfig({
     environment: 'node',
     include: ['tests/unit/**/*.test.ts'],
   },
+  // The app's .tsx files use the automatic JSX runtime (tsconfig keeps JSX for Next.js to compile).
+  esbuild: { jsx: 'automatic' },
   resolve: {
     alias: { '@': path.resolve(__dirname, '.') },
   },

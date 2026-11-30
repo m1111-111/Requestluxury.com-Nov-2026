@@ -40,7 +40,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   try {
     listing = await getListingBySlug(slug);
   } catch (error) {
-    // Database unavailable: a plain title here, so the page itself reaches the outage page (app/error.tsx).
+    // Database unavailable: a plain title here. The page body then fails with the outage digest, so
+    // incremental regeneration keeps a cached copy; a page not cached yet gets pages/500.tsx (status 500).
     if (isDataUnavailable(error)) return { title: 'Temporarily unavailable', robots: { index: false, follow: false } };
     throw error;
   }

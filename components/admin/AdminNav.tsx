@@ -16,7 +16,8 @@ const ITEMS = [
 ];
 
 export function AdminNav({ counts }: { counts: Record<string, number> }) {
-  const pathname = usePathname();
+  // Null only on the pages-router error page (pages/500.tsx), which never renders this.
+  const pathname = usePathname() ?? '';
   return (
     <nav aria-label="Admin" className="flex gap-1 overflow-x-auto scrollbar-none lg:flex-col lg:gap-0.5">
       {ITEMS.map(({ href, label, icon: Icon, exact }) => {
