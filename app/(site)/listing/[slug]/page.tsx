@@ -9,7 +9,7 @@ import { Gallery } from '@/components/listing/Gallery';
 import { ListingGrid } from '@/components/listings/ListingGrid';
 import { T } from '@/components/ui/T';
 import { SITE, getVertical } from '@/lib/constants';
-import { getListingBySlug, getRelatedListings, getSitemapListings } from '@/lib/data';
+import { getListingBySlug, getRelatedListings, getSitemapListings, isDataUnavailable } from '@/lib/data';
 import { formatSpecValue, humanizeKey, orderSpecs, truncate } from '@/lib/format';
 import { imageUrl, resolveVideo, videoPoster } from '@/lib/images';
 import { cardFacts } from '@/lib/listing-facts';
@@ -36,7 +36,14 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const listing = await getListingBySlug(slug);
+  let listing: Awaited<ReturnType<typeof getListingBySlug>>;
+  try {
+    listing = await getListingBySlug(slug);
+  } catch (error) {
+    // Database unavailable: a plain title here, so the page itself reaches the outage page (app/error.tsx).
+    if (isDataUnavailable(error)) return { title: 'Temporarily unavailable', robots: { index: false, follow: false } };
+    throw error;
+  }
   if (!listing) return { title: 'Listing not found', robots: { index: false } };
 
   const vertical = getVertical(listing.vertical);

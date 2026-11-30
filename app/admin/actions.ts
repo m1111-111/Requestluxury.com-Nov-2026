@@ -11,6 +11,7 @@ import { randomSuffix, slugify } from '@/lib/format';
 import { importFromCsv, importFromFile, importFromXml, type RejectedRow } from '@/lib/importer';
 import { friendlyDbError, parseListingForm, uuidOrNull } from '@/lib/listing-form';
 import { fetchPublicText } from '@/lib/safe-fetch';
+import { getStripe } from '@/lib/stripe';
 import { cleanText, isEmail, isHttpsUrl, isUuid, toNumber } from '@/lib/validation';
 import type { Lead, ListingInput, ManagedDealer } from '@/types';
 
@@ -27,7 +28,8 @@ export interface ImportSummary extends ActionResult {
 
 /**
  * Every admin action re-checks the caller: role admin with a fresh second factor
- * (aal2), as in middleware.ts. The database enforces the same rule through RLS.
+ * (aal2), as in middleware.ts. Once the lockdown migration is applied, the database
+ * enforces the same rule (aal2 and a TOTP proof under 12 hours old) in is_admin().
  */
 async function admin(): Promise<SupabaseClient> {
   const context = await getAdminContext();
@@ -444,12 +446,65 @@ export async function setAuctionResultStatus(resultId: string, status: 'paid' | 
   if (!isUuid(resultId) || (status !== 'paid' && status !== 'cancelled')) return failed('Invalid request.');
   const cleanNote = cleanText(note, 500);
   if (cleanNote.length < 3) return failed('Add a short note (at least 3 characters) saying why.');
+  // Cancelling also ends the winner's open payment page (the database releases the reservation).
+  const sessionId = status === 'cancelled' ? await settlementSessionOf(supabase, resultId) : null;
   const { error } = await supabase.rpc('admin_set_auction_result_status', { p_result_id: resultId, p_status: status, p_note: cleanNote });
   if (error) {
     if (error.code === '22023') return failed('This result can no longer be changed. Refresh the page to see its current status.');
     if (error.code === '42501') return failed('You do not have permission to make this change.');
     return failed(friendlyDbError(error.message));
   }
+  await expireOpenSession(sessionId);
   refresh();
   return { ok: true, message: status === 'paid' ? 'Result marked as paid and the listing archived.' : 'Result cancelled.' };
+}
+
+// ── Reservations ────────────────────────────────────────────────────────────
+
+/** The Stripe session of the winner's active settlement reservation for a result, if any. */
+async function settlementSessionOf(supabase: SupabaseClient, resultId: string): Promise<string | null> {
+  const { data: result } = await supabase.from('auction_results').select('listing_id').eq('id', resultId).maybeSingle();
+  const listingId = (result as { listing_id: string | null } | null)?.listing_id;
+  if (!listingId) return null;
+  const { data: hold } = await supabase
+    .from('listing_holds')
+    .select('stripe_session_id')
+    .eq('listing_id', listingId)
+    .eq('status', 'active')
+    .eq('kind', 'auction_settlement')
+    .maybeSingle();
+  return (hold as { stripe_session_id: string | null } | null)?.stripe_session_id ?? null;
+}
+
+/** Closes a payment page that is still open, so nobody can pay on it. Best effort: never moves money. */
+async function expireOpenSession(sessionId: string | null): Promise<void> {
+  const stripe = sessionId ? getStripe() : null;
+  if (!stripe || !sessionId) return;
+  try {
+    const session = await stripe.checkout.sessions.retrieve(sessionId);
+    if (session.status === 'open') await stripe.checkout.sessions.expire(sessionId);
+  } catch (error) {
+    console.warn(`[admin] could not expire checkout session: ${error instanceof Error ? error.message : error}`);
+  }
+}
+
+/**
+ * Ends a reservation by hand, for example a bank transfer that will not arrive. The database
+ * function checks the admin and the note, releases the hold and writes the audit entry; an open
+ * payment page is then closed. Any money already received is refunded in the Stripe Dashboard.
+ */
+export async function releaseListingHold(holdId: string, note: string): Promise<ActionResult> {
+  const supabase = await admin();
+  if (!isUuid(holdId)) return failed('Invalid request.');
+  const cleanNote = cleanText(note, 500);
+  if (cleanNote.length < 3) return failed('Add a short note (at least 3 characters) saying why.');
+  const { data, error } = await supabase.rpc('admin_release_listing_hold', { p_hold_id: holdId, p_note: cleanNote });
+  if (error) {
+    if (error.code === '22023') return failed('This reservation has already ended. Refresh the page to see the current list.');
+    if (error.code === '42501') return failed('You do not have permission to make this change.');
+    return failed(friendlyDbError(error.message));
+  }
+  await expireOpenSession((data as { stripe_session_id?: string | null } | null)?.stripe_session_id ?? null);
+  refresh();
+  return { ok: true, message: 'Reservation released. The item is available again.' };
 }

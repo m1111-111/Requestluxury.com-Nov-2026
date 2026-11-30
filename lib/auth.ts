@@ -95,12 +95,16 @@ const NEXT_PATH_BASE = 'https://rl.invalid';
  * Only same-site relative paths are accepted as a post-sign-in destination.
  * Browsers drop tabs and line breaks inside URLs ("/\t/evil.com" becomes
  * "//evil.com"), so any control character or whitespace is refused outright, and
- * the result is re-checked by parsing it against a fixed origin.
+ * the result is re-checked by parsing it against a fixed origin. Dot segments
+ * ("/.//evil.com" normalises to "//evil.com") are refused too, and the normalised
+ * result must still be a single-slash path.
  */
 export function safeNextPath(value: string | null | undefined, fallback = '/account'): string {
   if (typeof value !== 'string' || value === '' || value.length > 512) return fallback;
   if (/[\u0000- \u007F]/.test(value) || value.includes('\\')) return fallback;
   if (!value.startsWith('/') || value.startsWith('//')) return fallback;
+  const rawPath = value.split(/[?#]/, 1)[0];
+  if (/(^|\/)(\.|%2e){1,2}(\/|$)/i.test(rawPath)) return fallback;
   let url: URL;
   try {
     url = new URL(value, NEXT_PATH_BASE);
@@ -109,8 +113,10 @@ export function safeNextPath(value: string | null | undefined, fallback = '/acco
   }
   if (url.origin !== NEXT_PATH_BASE) return fallback;
   const path = url.pathname;
+  if (path.startsWith('//') || path.startsWith('/\\')) return fallback;
   if (path === '/api' || path.startsWith('/api/') || path === '/auth' || path.startsWith('/auth/')) return fallback;
-  return url.pathname + url.search + url.hash;
+  const out = url.pathname + url.search + url.hash;
+  return out.startsWith('//') || out.startsWith('/\\') ? fallback : out;
 }
 
 /** Where /admin-mfa sends an admin once verified: a safe path, never back to /admin-mfa itself. */

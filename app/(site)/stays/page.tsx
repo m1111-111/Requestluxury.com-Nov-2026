@@ -3,7 +3,7 @@ import { Info } from 'lucide-react';
 import { LeadForm } from '@/components/forms/LeadForm';
 import type { ConciergeField } from '@/lib/concierge';
 import { SITE } from '@/lib/constants';
-import { STAY_ENQUIRY_NOTICE } from '@/lib/stays';
+import { STAY_ENQUIRY_NOTICE, STAY_SUCCESS_COPY } from '@/lib/stays';
 
 const TITLE = 'Villas, chalets and cottages';
 const DESCRIPTION =
@@ -103,6 +103,7 @@ export default function StaysPage() {
               endpoint="/api/stays/enquiry"
               fields={STAY_FIELDS}
               metadata={{ source: 'stays' }}
+              success={STAY_SUCCESS_COPY}
               messageLabel="Anything else the operator should know"
               messagePlaceholder="For example, bedrooms needed, access needs or a dog coming with you"
               submitLabel="Send enquiry"

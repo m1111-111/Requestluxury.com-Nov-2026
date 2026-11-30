@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { setAuctionResultStatus } from '@/app/admin/actions';
+import { releaseListingHold, setAuctionResultStatus } from '@/app/admin/actions';
 import { formatDate } from '@/lib/format';
 import type { AdminMoneyAttention } from '@/types';
 import { NoticeBar, useAdminAction } from './useAdminAction';
@@ -67,6 +67,53 @@ function ResultActions({ resultId }: { resultId: string }) {
         </button>
         <button type="button" disabled={pending || note.trim().length < 3} onClick={() => submit('cancelled')} className="btn btn-outline">
           Cancel result
+        </button>
+        <button type="button" disabled={pending} onClick={() => setOpen(false)} className="text-xs font-semibold text-stone hover:text-obsidian">
+          Close
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function HoldActions({ holdId }: { holdId: string }) {
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState('');
+  const { pending, notice, setNotice, run } = useAdminAction();
+
+  const submit = () => {
+    if (!window.confirm('Release this reservation? The item becomes available to other buyers. Any money already received must be refunded in the Stripe Dashboard.')) return;
+    run(() => releaseListingHold(holdId, note), () => setOpen(false));
+  };
+
+  if (!open) {
+    return (
+      <div className="grid gap-2">
+        <NoticeBar notice={notice} onDismiss={() => setNotice(null)} />
+        <button type="button" onClick={() => setOpen(true)} className="btn btn-outline">
+          Release
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid min-w-[16rem] gap-2">
+      <NoticeBar notice={notice} onDismiss={() => setNotice(null)} />
+      <label className="label" htmlFor={`hold-note-${holdId}`}>
+        Note (required)
+      </label>
+      <input
+        id={`hold-note-${holdId}`}
+        value={note}
+        maxLength={500}
+        onChange={(event) => setNote(event.target.value)}
+        placeholder="For example: buyer confirmed the transfer will not be sent"
+        className="input"
+      />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={pending || note.trim().length < 3} onClick={submit} className="btn btn-dark">
+          Release reservation
         </button>
         <button type="button" disabled={pending} onClick={() => setOpen(false)} className="text-xs font-semibold text-stone hover:text-obsidian">
           Close
@@ -173,6 +220,7 @@ export function MoneyAttention({ data }: { data: AdminMoneyAttention }) {
                   <th>Buyer</th>
                   <th>Reserved until</th>
                   <th>State</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -181,7 +229,9 @@ export function MoneyAttention({ data }: { data: AdminMoneyAttention }) {
                     <td>{hold.listing_title}</td>
                     <td className="capitalize">{hold.kind.replace(/_/g, ' ')}</td>
                     <td className="break-all">{hold.buyer_email}</td>
-                    <td className="whitespace-nowrap">{hold.expires_at ? formatDate(hold.expires_at, true) : 'Until the payment is settled'}</td>
+                    <td className="whitespace-nowrap">
+                      {hold.expires_at ? formatDate(hold.expires_at, true) : 'Until the transfer arrives (released after 14 days)'}
+                    </td>
                     <td>
                       {hold.payment_pending_at ? (
                         <span className={`chip ${hold.bank_transfer_overdue ? 'chip-red' : 'chip-gold'}`}>
@@ -192,6 +242,9 @@ export function MoneyAttention({ data }: { data: AdminMoneyAttention }) {
                       ) : (
                         <span className="chip">At checkout</span>
                       )}
+                    </td>
+                    <td>
+                      <HoldActions holdId={hold.id} />
                     </td>
                   </tr>
                 ))}

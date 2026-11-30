@@ -2,7 +2,8 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type Stripe from 'stripe';
-import { CHECKOUT_MESSAGES, startHeldCheckout, type HeldCheckoutDeps, type HeldCheckoutInput } from '@/lib/checkout-holds';
+import { CHECKOUT_MESSAGES, listingPaymentIntentData, startHeldCheckout, type HeldCheckoutDeps, type HeldCheckoutInput } from '@/lib/checkout-holds';
+import { closeAuctionArgs } from '@/lib/auction-close';
 import { FEES } from '@/lib/constants';
 import type { LeadResult } from '@/lib/leads';
 import type { Listing, ReserveResult } from '@/types';
@@ -13,13 +14,17 @@ const routeFakes = vi.hoisted(() => ({
   listing: null as Record<string, unknown> | null,
   serviceRpc: (() => {}) as (...args: unknown[]) => unknown,
   submitLead: (() => {}) as (...args: unknown[]) => unknown,
+  sessionClient: null as unknown,
+  fxLive: true,
 }));
 vi.mock('next/server', async (importOriginal) => ({ ...(await importOriginal<typeof import('next/server')>()), after: () => {} }));
 vi.mock('@/lib/rate-limit', () => ({ checkRateLimit: async () => true, clientIp: () => '203.0.113.9' }));
 vi.mock('@/lib/supabase/actor', () => ({ getWriteClient: async () => ({ client: {}, userId: null }) }));
-vi.mock('@/lib/supabase/server', () => ({ createServerSupabase: async () => null }));
+vi.mock('@/lib/supabase/server', () => ({ createServerSupabase: async () => routeFakes.sessionClient }));
 vi.mock('@/lib/auth', () => ({ getSessionContext: async () => null }));
-vi.mock('@/lib/fx', () => ({ getRates: async () => ({ rates: { USD: 1, GBP: 0.79, EUR: 0.905, CHF: 0.838, CNY: 6.67, AED: 3.6725, SAR: 3.75 }, live: false, asOf: null }) }));
+vi.mock('@/lib/fx', () => ({
+  getRates: async () => ({ rates: { USD: 1, GBP: 0.79, EUR: 0.905, CHF: 0.838, CNY: 6.67, AED: 3.6725, SAR: 3.75 }, live: routeFakes.fxLive, asOf: '2026-11-23' }),
+}));
 vi.mock('@/lib/leads', () => ({ submitLead: (...args: unknown[]) => routeFakes.submitLead(...args), sendLeadEmails: async () => {} }));
 vi.mock('@/lib/supabase/service', () => ({ getServiceClient: () => ({ rpc: (...args: unknown[]) => routeFakes.serviceRpc(...args), from: () => ({}) }) }));
 vi.mock('@/lib/supabase/public', () => {
@@ -382,5 +387,147 @@ describe.skipIf(!actorMerged)('POST /api/stripe/checkout off-line answers take n
     // VAT is off by default: no VAT line and no "VAT" anywhere in the session.
     expect(params.line_items).toHaveLength(2);
     expect(JSON.stringify(params)).not.toMatch(/VAT/);
+  });
+});
+
+describe('listingPaymentIntentData (Stripe Connect)', () => {
+  it('keeps the fee plus the VAT on it as the application fee when VAT is on', () => {
+    const metadata: Record<string, string> = { kind: 'direct_buy' };
+    const data = listingPaymentIntentData({ metadata, description: 'direct buy', connectedAccount: 'acct_test_1', feeMinor: 350000, vatMinor: 70000 });
+    expect(data.application_fee_amount).toBe(420000);
+    expect(data.transfer_data).toEqual({ destination: 'acct_test_1' });
+    expect(metadata.connected_account).toBe('acct_test_1');
+  });
+
+  it('keeps only the fee when VAT is off', () => {
+    const data = listingPaymentIntentData({ metadata: {}, description: 'direct buy', connectedAccount: 'acct_test_1', feeMinor: 350000, vatMinor: 0 });
+    expect(data.application_fee_amount).toBe(350000);
+  });
+
+  it('sets no split without a connected account', () => {
+    const data = listingPaymentIntentData({ metadata: {}, description: 'hold deposit', connectedAccount: null, feeMinor: 0, vatMinor: 0 });
+    expect(data.application_fee_amount).toBeUndefined();
+    expect(data.transfer_data).toBeUndefined();
+  });
+});
+
+describe.skipIf(!actorMerged)('POST /api/stripe/checkout listing and settlement rules', () => {
+  const LOT = input.listingId;
+  const WINNER = '00000000-0000-4000-8000-0000000000bb';
+  const submitLead = vi.fn(async () => ({
+    ok: true,
+    receipt: { id: 'lead-2', reference: 'RL-2026-00100', protection_expires_at: '2027-11-23T00:00:00Z', lead_fee_tier_gbp: 0, dealer_name: null, dealer_whatsapp: null },
+  }));
+  const result = (overrides: Record<string, unknown> = {}) => ({
+    id: '00000000-0000-4000-8000-0000000000cc',
+    listing_title: 'Test lot',
+    listing_slug: 'test-lot',
+    outcome: 'sold',
+    status: 'awaiting_payment',
+    winner_id: WINNER,
+    winner_paddle: 'P-101',
+    invoice_number: 'RLI-2026-00001',
+    hammer_price_usd: 10000,
+    premium_rate: 0.12,
+    premium_usd: 1200,
+    vat_rate: 0.2,
+    vat_usd: 240,
+    ...overrides,
+  });
+  const sessionClientFor = (userId: string | null, row: Record<string, unknown> | null) => {
+    const query = { select: () => query, eq: () => query, maybeSingle: async () => ({ data: row, error: null }) };
+    return {
+      auth: { getUser: async () => ({ data: { user: userId ? { id: userId, email: 'winner@example.test' } : null } }) },
+      from: vi.fn(() => query),
+      rpc: vi.fn(async () => ({ data: { ended: true }, error: null })),
+    };
+  };
+  const post = async (body: Record<string, unknown>) => {
+    const { POST } = await import('@/app/api/stripe/checkout/route');
+    const response = await POST(new Request('https://example.test/api/stripe/checkout', { method: 'POST', body: JSON.stringify({ name: 'Test Buyer', email: 'buyer@example.test', ...body }) }));
+    return { status: response.status, body: (await response.json()) as Record<string, unknown> };
+  };
+  let order: string[];
+  let create: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    order = [];
+    submitLead.mockClear();
+    routeFakes.submitLead = submitLead;
+    routeFakes.fxLive = true;
+    routeFakes.listing = {
+      id: LOT, dealer_id: null, title: 'Test watch', slug: 'test-watch', vertical: 'horology', public_price_usd: 100000,
+      price_on_request: false, sale_mode: 'direct_buy', deposit_amount_usd: 0, country: 'Switzerland', city: 'Geneva',
+      is_showcase: false, moderation_status: 'approved',
+    };
+    routeFakes.serviceRpc = vi.fn(async (fn: unknown, args?: unknown) => {
+      order.push(String(fn));
+      void args;
+      if (fn === 'reserve_listing') return { data: hold(), error: null };
+      if (fn === 'attach_hold_session') return { data: true, error: null };
+      return { data: null, error: null };
+    });
+    create = vi.fn(async (params: Stripe.Checkout.SessionCreateParams) => session({ id: 'cs_test_lot', url: 'https://checkout.stripe.test/lot', metadata: params.metadata as Stripe.Metadata }));
+    routeFakes.stripe = {
+      checkout: { sessions: { create, retrieve: vi.fn(), expire: vi.fn() } },
+      customers: { list: vi.fn(async () => ({ data: [{ id: 'cus_test' }] })), create: vi.fn() },
+      accounts: { retrieve: vi.fn() },
+    };
+  });
+
+  it('hands the checkout to the concierge, without a hold, when live exchange rates are unavailable', async () => {
+    routeFakes.fxLive = false;
+    const answer = await post({ kind: 'direct_buy', listing_id: LOT });
+    expect(answer.status).toBe(200);
+    expect(String(answer.body.message)).toContain("could not confirm today's exchange rate");
+    expect(order).not.toContain('reserve_listing');
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('records the exchange rate used in the session metadata', async () => {
+    const answer = await post({ kind: 'direct_buy', listing_id: LOT });
+    expect(answer.status).toBe(200);
+    expect(create.mock.calls[0][0].metadata).toMatchObject({ fx_usd_rate: '0.79', fx_as_of: '2026-11-23' });
+  });
+
+  it('closes the lot first, then charges exactly the frozen hammer, premium and VAT to the winner', async () => {
+    routeFakes.sessionClient = sessionClientFor(WINNER, result());
+    const answer = await post({ kind: 'auction_settlement', listing_id: LOT });
+    expect(answer).toEqual({ status: 200, body: { url: 'https://checkout.stripe.test/lot', reference: 'RL-2026-00100' } });
+    const serviceRpc = routeFakes.serviceRpc as ReturnType<typeof vi.fn>;
+    expect(serviceRpc.mock.calls[0]).toEqual(['close_auction', { p_listing_id: LOT, ...closeAuctionArgs() }]);
+    expect(order.indexOf('close_auction')).toBeLessThan(order.indexOf('reserve_listing'));
+    const params = create.mock.calls[0][0] as Stripe.Checkout.SessionCreateParams;
+    const amounts = (params.line_items ?? []).map((item) => item.price_data?.unit_amount);
+    // GBP at 0.79: hammer 10,000, premium 1,200, VAT 240 (USD).
+    expect(amounts).toEqual([790000, 94800, 18960]);
+    expect(params.metadata).toMatchObject({ kind: 'auction_settlement', listing_id: LOT });
+  });
+
+  it('refuses anyone but the winner with 403 and takes no hold', async () => {
+    routeFakes.sessionClient = sessionClientFor('00000000-0000-4000-8000-0000000000dd', result());
+    const answer = await post({ kind: 'auction_settlement', listing_id: LOT });
+    expect(answer).toEqual({ status: 403, body: { error: 'Only the winning bidder can settle this lot.' } });
+    expect(order).not.toContain('reserve_listing');
+  });
+
+  it('refuses with 403 when row-level security hides the result from the caller', async () => {
+    routeFakes.sessionClient = sessionClientFor('00000000-0000-4000-8000-0000000000dd', null);
+    const answer = await post({ kind: 'auction_settlement', listing_id: LOT });
+    expect(answer.status).toBe(403);
+    expect(order).not.toContain('reserve_listing');
+  });
+
+  it('refuses a cancelled or already paid result', async () => {
+    routeFakes.sessionClient = sessionClientFor(WINNER, result({ status: 'cancelled' }));
+    expect((await post({ kind: 'auction_settlement', listing_id: LOT })).status).toBe(422);
+    routeFakes.sessionClient = sessionClientFor(WINNER, result({ status: 'paid' }));
+    expect((await post({ kind: 'auction_settlement', listing_id: LOT })).status).toBe(410);
+    expect(order).not.toContain('reserve_listing');
+  });
+
+  it('asks a visitor who is not signed in to sign in', async () => {
+    routeFakes.sessionClient = sessionClientFor(null, null);
+    expect((await post({ kind: 'auction_settlement', listing_id: LOT })).status).toBe(401);
   });
 });

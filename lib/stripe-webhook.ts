@@ -134,9 +134,9 @@ export async function handleStripeEvent(event: Stripe.Event, deps: StripeEventDe
       const intent = event.data.object.payment_intent;
       const intentId = typeof intent === 'string' ? intent : intent?.id;
       if (intentId && event.data.object.refunded) {
-        // The payments_status_guard trigger allows only paid -> refunded.
-        const { error } = await deps.db.from('payments').update({ status: 'refunded' }).eq('stripe_payment_intent_id', intentId);
-        if (error) throw new Error(`refund update failed: ${error.message}`);
+        // Marks a paid payment refunded and releases a refunded hold deposit's reservation. The
+        // refund is also kept, so a payment that is recorded after this event is marked refunded too.
+        await rpc<unknown>(deps.db, 'record_charge_refund', { p_payment_intent_id: intentId, p_event_id: event.id });
       }
     }
     await rpc<void>(deps.db, 'stripe_event_finish', { p_event_id: event.id, p_ok: true, p_error: null });

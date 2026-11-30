@@ -372,6 +372,13 @@ create table if not exists public.stripe_events (
   created_at   timestamptz not null default now()
 );
 
+-- Every full refund Stripe reports, so a refund that arrives before its payment is recorded is not lost.
+create table if not exists public.stripe_refunds (
+  payment_intent_id text primary key check (char_length(payment_intent_id) <= 255),
+  event_id          text check (event_id is null or char_length(event_id) <= 255),
+  refunded_at       timestamptz not null default now()
+);
+
 -- Fixed-window rate-limit counters shared by every server instance.
 create table if not exists public.rate_limits (
   bucket       text primary key check (char_length(bucket) <= 200),
@@ -516,7 +523,19 @@ $$;
 -- Admin rights need the admin role AND a session verified with a second factor.
 create or replace function public.is_admin()
 returns boolean language sql stable security definer set search_path = '' as $$
+  -- The same rule as adminAccessDecision in lib/admin-access.ts: an authenticator-app (TOTP)
+  -- proof no older than 12 hours (and no more than 5 minutes in the future, for clock skew).
   select coalesce(public.request_aal() = 'aal2', false)
+     and exists (
+       select 1
+         from jsonb_array_elements(coalesce(
+                case when jsonb_typeof(nullif(current_setting('request.jwt.claims', true), '')::jsonb -> 'amr') = 'array'
+                     then nullif(current_setting('request.jwt.claims', true), '')::jsonb -> 'amr' end,
+                '[]'::jsonb)) as a
+        where a ->> 'method' = 'totp'
+          and (a ->> 'timestamp') ~ '^[0-9]{1,12}$'
+          and to_timestamp((a ->> 'timestamp')::bigint) between now() - interval '12 hours' and now() + interval '5 minutes'
+     )
      and exists (
        select 1 from public.profiles p
        where p.id = (select auth.uid()) and p.role = 'admin'
@@ -757,6 +776,24 @@ begin
     raise exception 'Bidding is reserved for verified buyers' using errcode = '42501';
   end if;
 
+  -- Refuse an obviously invalid bid before waiting for the lot's row lock, so a stream of bad
+  -- bids cannot hold up real ones. Every rule is checked again under the lock below.
+  select * into v_listing from public.listings where id = new.listing_id;
+  if not found or v_listing.moderation_status <> 'approved' or not v_listing.is_auction then
+    raise exception 'This lot is not open for bidding' using errcode = '22023';
+  end if;
+  if v_listing.is_showcase then
+    raise exception 'Showcase lots are illustrative and do not accept bids' using errcode = '22023';
+  end if;
+  if v_listing.auction_closed_at is not null then
+    raise exception 'This auction has closed' using errcode = '22023';
+  end if;
+  -- The minimum only ever rises, so a bid below the last committed minimum is too low.
+  v_minimum := public.minimum_next_bid(v_listing.starting_bid_usd, v_listing.current_highest_bid_usd, v_listing.bid_count);
+  if new.bid_amount_usd is null or new.bid_amount_usd < v_minimum then
+    raise exception 'The minimum bid is now USD %', to_char(v_minimum, 'FM999,999,999,990') using errcode = '22023';
+  end if;
+
   select * into v_listing from public.listings where id = new.listing_id for update;
 
   if not found or v_listing.moderation_status <> 'approved' or not v_listing.is_auction then
@@ -825,6 +862,8 @@ declare
   v_price      numeric;
   v_dealer     uuid;
   v_status     text;
+  v_arrival    date;
+  v_departure  date;
 begin
   new.id          := coalesce(new.id, gen_random_uuid());
   new.buyer_name  := btrim(new.buyer_name);
@@ -832,15 +871,35 @@ begin
   new.metadata    := coalesce(new.metadata, '{}'::jsonb);
 
   if new.lead_type = 'stay_enquiry' then
+    -- The same rules as parseStayEnquiry in lib/stays.ts: known keys, single values only
+    -- (no lists or nested objects), one date range and one party.
     if new.listing_id is not null
        or jsonb_typeof(new.metadata) <> 'object'
        or exists (
             select 1
-              from jsonb_object_keys(case when jsonb_typeof(new.metadata) = 'object' then new.metadata else '{}'::jsonb end) as k
-             where k not in ('stay_type', 'destination', 'arrival', 'departure', 'adults', 'children',
-                             'budget_gbp_per_week', 'flexible_dates', 'source'))
+              from jsonb_each(case when jsonb_typeof(new.metadata) = 'object' then new.metadata else '{}'::jsonb end) as e
+             where e.key not in ('stay_type', 'destination', 'arrival', 'departure', 'adults', 'children',
+                                 'budget_gbp_per_week', 'flexible_dates', 'source')
+                or jsonb_typeof(e.value) in ('object', 'array'))
+       or coalesce(new.metadata ->> 'source', '') <> 'stays'
        or coalesce(new.metadata ->> 'stay_type', '') not in ('villa', 'chalet', 'cottage')
-       or char_length(btrim(coalesce(new.metadata ->> 'destination', ''))) not between 2 and 120 then
+       or char_length(btrim(coalesce(new.metadata ->> 'destination', ''))) not between 2 and 120
+       or coalesce(new.metadata ->> 'arrival', '') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+       or coalesce(new.metadata ->> 'departure', '') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+       or case when coalesce(new.metadata ->> 'adults', '') ~ '^[0-9]{1,2}$'
+               then (new.metadata ->> 'adults')::int not between 1 and 30 else true end
+       or (new.metadata ? 'children'
+           and case when coalesce(new.metadata ->> 'children', '') ~ '^[0-9]{1,2}$'
+                    then (new.metadata ->> 'children')::int > 30 else true end) then
+      raise exception 'A stay enquiry covers one property and one stay only' using errcode = '22023';
+    end if;
+    begin
+      v_arrival   := (new.metadata ->> 'arrival')::date;
+      v_departure := (new.metadata ->> 'departure')::date;
+    exception when others then
+      raise exception 'A stay enquiry covers one property and one stay only' using errcode = '22023';
+    end;
+    if v_departure <= v_arrival or v_departure - v_arrival > 60 then
       raise exception 'A stay enquiry covers one property and one stay only' using errcode = '22023';
     end if;
     new.lead_fee_tier_gbp := 0;
@@ -1841,6 +1900,17 @@ begin
   if v_result.status not in ('awaiting_payment', 'reserve_not_met') then
     raise exception 'This result can no longer be changed' using errcode = '22023';
   end if;
+  -- A lot below its reserve has no frozen premium, VAT or invoice, so it cannot be marked paid.
+  if p_status = 'paid' and v_result.status = 'reserve_not_met' then
+    raise exception 'A lot whose reserve was not met cannot be marked paid' using errcode = '22023';
+  end if;
+
+  -- A cancelled result ends the winner's open settlement reservation, so it cannot be paid later.
+  if p_status = 'cancelled' and v_listing_id is not null then
+    update public.listing_holds h
+       set status = 'released', released_at = now()
+     where h.listing_id = v_listing_id and h.status = 'active' and h.kind = 'auction_settlement';
+  end if;
 
   update public.auction_results
      set status      = p_status,
@@ -1950,11 +2020,13 @@ begin
     raise exception 'This listing is no longer available.' using errcode = '22023';
   end if;
 
-  -- Expired holds of this item end now (a pending bank transfer never expires on its own).
+  -- Expired holds of this item end now. A bank transfer that has been started keeps the item
+  -- reserved for 14 days at most (the same limit is in release_expired_holds and listing_availability).
   update public.listing_holds h
      set status = 'released', released_at = now()
    where h.listing_id = p_listing_id and h.status = 'active'
-     and h.payment_pending_at is null and h.expires_at is not null and h.expires_at < now();
+     and ((h.payment_pending_at is null and h.expires_at is not null and h.expires_at < now())
+          or h.payment_pending_at < now() - interval '14 days');
 
   select * into v_hold from public.listing_holds h
    where h.listing_id = p_listing_id and h.status = 'active'
@@ -1974,8 +2046,9 @@ begin
        select 1 from public.listing_holds h
         where h.buyer_email = v_email and h.status = 'active' and h.listing_id <> p_listing_id
           and h.kind in ('direct_buy', 'hold_deposit')
-          and h.deposit_paid_at is null and h.payment_pending_at is null
-          and h.expires_at > now()) then
+          and h.deposit_paid_at is null
+          and ((h.payment_pending_at is null and h.expires_at > now())
+               or h.payment_pending_at >= now() - interval '14 days')) then
     raise exception 'You already have another item reserved. Please complete that payment first, or try again once its reservation ends.'
       using errcode = 'PT429';
   end if;
@@ -2025,9 +2098,48 @@ declare
 begin
   update public.listing_holds h
      set status = 'released', released_at = now()
-   where h.status = 'active' and h.expires_at < now() and h.payment_pending_at is null;
+   where h.status = 'active'
+     and ((h.payment_pending_at is null and h.expires_at < now())
+          or h.payment_pending_at < now() - interval '14 days');
   get diagnostics v_count = row_count;
   return v_count;
+end;
+$$;
+
+-- An admin (aal2) ends a reservation by hand, with a note, for example a bank transfer that
+-- will not arrive. The release is recorded in the audit log. Money is never moved here.
+create or replace function public.admin_release_listing_hold(p_hold_id uuid, p_note text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_note       text := btrim(coalesce(p_note, ''));
+  v_listing_id uuid;
+  v_hold       public.listing_holds;
+begin
+  if not public.is_admin() then
+    raise exception 'Only an administrator can release a reservation' using errcode = '42501';
+  end if;
+  if char_length(v_note) not between 3 and 500 then
+    raise exception 'Please add a note of 3 to 500 characters' using errcode = '22023';
+  end if;
+  select h.listing_id into v_listing_id from public.listing_holds h where h.id = p_hold_id;
+  if not found then
+    raise exception 'Reservation not found' using errcode = '22023';
+  end if;
+  -- Lock order: the listing first, then the hold.
+  perform 1 from public.listings l where l.id = v_listing_id for update;
+  update public.listing_holds h
+     set status = 'released', released_at = now()
+   where h.id = p_hold_id and h.status = 'active'
+  returning * into v_hold;
+  if v_hold.id is null then
+    raise exception 'This reservation has already ended' using errcode = '22023';
+  end if;
+  perform public.log_admin_action('listing_holds.release', 'listing_holds', p_hold_id::text,
+                                  jsonb_build_object('note', v_note, 'kind', v_hold.kind, 'listing_id', v_hold.listing_id,
+                                                     'stripe_session_id', v_hold.stripe_session_id,
+                                                     'payment_pending', v_hold.payment_pending_at is not null,
+                                                     'deposit_paid', v_hold.deposit_paid_at is not null));
+  return jsonb_build_object('hold_id', v_hold.id, 'status', v_hold.status, 'stripe_session_id', v_hold.stripe_session_id);
 end;
 $$;
 
@@ -2053,7 +2165,8 @@ begin
   end if;
   select * into v_hold from public.listing_holds h
    where h.listing_id = p_listing_id and h.status = 'active'
-     and (h.expires_at > now() or h.payment_pending_at is not null);
+     and ((h.payment_pending_at is null and h.expires_at > now())
+          or h.payment_pending_at >= now() - interval '14 days');
   if found then
     return jsonb_build_object('status', 'reserved',
       'reserved_until', case when v_hold.payment_pending_at is null then v_hold.expires_at end);
@@ -2095,6 +2208,8 @@ declare
   v_sold_else  boolean := false;
   v_conflict   boolean := false;
   v_sale       boolean := false;
+  v_refunded   boolean := false;
+  v_unsettled  boolean := false;
   v_note       text;
   v_iw         text := current_setting('requestluxury.internal_write', true);
 begin
@@ -2148,6 +2263,10 @@ begin
   v_kind       := v_payment.kind;
   v_listing_id := coalesce(v_payment.listing_id, v_listing_id);
   v_reference  := coalesce(v_payment.lead_reference_code, v_reference);
+  -- A refund Stripe reported before this payment was recorded (record_charge_refund): the
+  -- payment is recorded as refunded and sells or reserves nothing.
+  v_refunded := v_changed and p_outcome = 'paid' and v_payment.stripe_payment_intent_id is not null
+                and exists (select 1 from public.stripe_refunds s where s.payment_intent_id = v_payment.stripe_payment_intent_id);
 
   -- 2. The listing.
   if v_listing_id is not null then
@@ -2173,14 +2292,32 @@ begin
     v_other := v_sold_else
             or exists (select 1 from public.listing_holds h
                         where h.listing_id = v_listing.id and h.id is distinct from v_hold.id and h.status = 'active');
+    -- A settlement for a lot whose result is no longer awaiting payment (for example cancelled by an admin).
+    v_unsettled := v_kind = 'auction_settlement'
+               and exists (select 1 from public.auction_results r
+                            where r.listing_id = v_listing.id and r.status not in ('awaiting_payment', 'paid'));
   end if;
 
-  if v_changed and v_kind in ('direct_buy', 'hold_deposit', 'auction_settlement') and v_listing.id is not null then
+  if v_changed and v_refunded and v_kind in ('direct_buy', 'hold_deposit', 'auction_settlement') and v_listing.id is not null then
+    -- Refunded already: end this buyer's hold, sell nothing.
+    if v_hold.id is not null and v_hold.status = 'active'
+       and (v_hold.stripe_session_id is null or v_hold.stripe_session_id = p_session_id) then
+      update public.listing_holds h
+         set status = 'released', released_at = now()
+       where h.id = v_hold.id
+      returning * into v_hold;
+    end if;
+    if v_hold.id is not null then
+      update public.payments p set hold_id = v_hold.id
+       where p.id = v_payment_id and p.hold_id is distinct from v_hold.id;
+    end if;
+
+  elsif v_changed and v_kind in ('direct_buy', 'hold_deposit', 'auction_settlement') and v_listing.id is not null then
     if p_outcome = 'paid' and v_kind in ('direct_buy', 'auction_settlement') then
       if v_hold.id is not null then
         if v_hold.status = 'converted' and v_hold.stripe_session_id = p_session_id then
           null;  -- already settled by this session
-        elsif v_hold.status in ('active', 'released') and not v_other
+        elsif v_hold.status in ('active', 'released') and not v_other and not v_unsettled
               and (v_hold.stripe_session_id is null or v_hold.stripe_session_id = p_session_id) then
           update public.listing_holds h
              set status = 'converted', converted_at = now(), released_at = null,
@@ -2191,10 +2328,17 @@ begin
         else
           v_conflict := true;
         end if;
-      elsif v_sold_else then
+      elsif v_other or v_unsettled or v_listing.moderation_status = 'archived' then
+        -- A session without a hold (opened before holds existed) for an item that is already
+        -- sold, archived or reserved by another buyer.
         v_conflict := true;
       else
-        v_sale := true;  -- a session opened before holds existed
+        -- A session opened before holds existed: the sale is recorded as a converted hold, so
+        -- any later payment for the same item is flagged rather than sold twice.
+        insert into public.listing_holds (listing_id, kind, status, buyer_email, stripe_session_id, converted_at)
+        values (v_listing.id, v_kind, 'converted', coalesce(v_email, lower(v_payment.buyer_email), 'unknown'), p_session_id, now())
+        returning * into v_hold;
+        v_sale := true;
       end if;
 
       if v_sale then
@@ -2209,7 +2353,7 @@ begin
         if v_kind = 'auction_settlement' then
           update public.auction_results r
              set status = 'paid', paid_at = now(), payment_id = v_payment_id
-           where r.listing_id = v_listing.id and r.status <> 'paid';
+           where r.listing_id = v_listing.id and r.status = 'awaiting_payment';
         end if;
       end if;
 
@@ -2222,7 +2366,7 @@ begin
                stripe_session_id = coalesce(h.stripe_session_id, p_session_id)
          where h.id = v_hold.id
         returning * into v_hold;
-      elsif v_hold.id is null and not v_other then
+      elsif v_hold.id is null and not v_other and v_listing.moderation_status <> 'archived' then
         -- A deposit session opened before holds existed: reserve the item for its buyer now.
         insert into public.listing_holds (listing_id, kind, buyer_email, stripe_session_id, expires_at, deposit_paid_at)
         values (v_listing.id, 'hold_deposit', coalesce(v_email, lower(v_payment.buyer_email), 'unknown'), p_session_id,
@@ -2262,8 +2406,8 @@ begin
     end if;
   end if;
 
-  -- 4. Lead status and dealer plan (paid only, never on a conflict).
-  if v_changed and p_outcome = 'paid' and not v_conflict then
+  -- 4. Lead status and dealer plan (paid only, never on a conflict or after a refund).
+  if v_changed and p_outcome = 'paid' and not v_conflict and not v_refunded then
     if v_reference is not null then
       update public.leads l
          set admin_status = case when v_kind = 'hold_deposit' then 'new' else 'closed_won' end
@@ -2272,6 +2416,10 @@ begin
     if v_kind = 'dealer_subscription' and v_tier in ('pro', 'elite') and coalesce(v_payment.dealer_id, v_dealer_id) is not null then
       update public.dealers d set subscription_tier = v_tier where d.id = coalesce(v_payment.dealer_id, v_dealer_id);
     end if;
+  end if;
+
+  if v_refunded then
+    update public.payments p set status = 'refunded' where p.id = v_payment_id and p.status = 'paid';
   end if;
 
   select * into v_payment from public.payments p where p.id = v_payment_id;
@@ -2287,6 +2435,46 @@ begin
     'hold',            case when v_kind in ('direct_buy', 'hold_deposit', 'auction_settlement') then
                          jsonb_build_object('hold_id', v_hold.id, 'status', v_hold.status, 'conflict', v_conflict) end,
     'needs_attention', v_payment.needs_attention);
+end;
+$$;
+
+-- Record a full refund reported by Stripe (charge.refunded). The refund is kept in
+-- stripe_refunds, so a payment recorded later is marked refunded too. A refunded
+-- hold deposit releases its reservation. Money is never moved here.
+create or replace function public.record_charge_refund(p_payment_intent_id text, p_event_id text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_intent   text := nullif(btrim(coalesce(p_payment_intent_id, '')), '');
+  v_payment  public.payments;
+  v_matched  int := 0;
+  v_refunded int := 0;
+  v_released int := 0;
+begin
+  if v_intent is null or char_length(v_intent) > 255 then
+    raise exception 'A payment intent id is required' using errcode = '22023';
+  end if;
+  insert into public.stripe_refunds (payment_intent_id, event_id)
+  values (v_intent, left(nullif(btrim(coalesce(p_event_id, '')), ''), 255))
+  on conflict (payment_intent_id) do nothing;
+
+  for v_payment in
+    select * from public.payments p where p.stripe_payment_intent_id = v_intent order by p.created_at for update
+  loop
+    v_matched := v_matched + 1;
+    if v_payment.status = 'paid' then
+      update public.payments p set status = 'refunded' where p.id = v_payment.id;
+      v_refunded := v_refunded + 1;
+      if v_payment.kind = 'hold_deposit' and v_payment.hold_id is not null then
+        update public.listing_holds h
+           set status = 'released', released_at = now()
+         where h.id = v_payment.hold_id and h.status = 'active';
+        if found then
+          v_released := v_released + 1;
+        end if;
+      end if;
+    end if;
+  end loop;
+  return jsonb_build_object('matched', v_matched, 'refunded', v_refunded, 'holds_released', v_released);
 end;
 $$;
 
@@ -2493,6 +2681,7 @@ alter table public.payments       enable row level security;
 alter table public.listing_holds   enable row level security;
 alter table public.auction_results enable row level security;
 alter table public.stripe_events   enable row level security;
+alter table public.stripe_refunds  enable row level security;
 alter table public.rate_limits     enable row level security;
 alter table public.audit_log       enable row level security;
 alter table public.email_log       enable row level security;
@@ -2672,7 +2861,7 @@ create policy cron_runs_admin_read on public.cron_runs
 
 revoke all on table public.profiles, public.dealers, public.listings, public.auction_bids,
                     public.leads, public.referral_deals, public.sponsors, public.sponsor_events,
-                    public.payments, public.listing_holds, public.auction_results, public.stripe_events,
+                    public.payments, public.listing_holds, public.auction_results, public.stripe_events, public.stripe_refunds,
                     public.rate_limits, public.audit_log, public.email_log, public.cron_runs
   from anon, authenticated;
 
@@ -2680,7 +2869,7 @@ grant usage on schema public to anon, authenticated, service_role;
 
 grant all on table public.profiles, public.dealers, public.listings, public.auction_bids,
                    public.leads, public.referral_deals, public.sponsors, public.sponsor_events,
-                   public.payments, public.listing_holds, public.auction_results, public.stripe_events,
+                   public.payments, public.listing_holds, public.auction_results, public.stripe_events, public.stripe_refunds,
                    public.rate_limits, public.email_log, public.cron_runs
   to service_role;
 revoke all on table public.audit_log from service_role;
@@ -2768,6 +2957,7 @@ grant execute on function public.admin_auction_ledger(uuid)                to au
 grant execute on function public.admin_overview()                          to authenticated, service_role;
 grant execute on function public.admin_money_attention()                   to authenticated, service_role;
 grant execute on function public.admin_set_auction_result_status(uuid, text, text) to authenticated, service_role;
+grant execute on function public.admin_release_listing_hold(uuid, text)    to authenticated, service_role;
 grant execute on function public.my_invoice(text)                          to authenticated, service_role;
 grant execute on function public.log_admin_action(text, text, text, jsonb) to authenticated, service_role;
 grant execute on function public.close_auction(uuid, numeric, numeric, int)          to service_role;
@@ -2780,6 +2970,7 @@ grant execute on function public.release_listing_hold(uuid)                     
 grant execute on function public.release_expired_holds()                             to service_role;
 grant execute on function public.payment_status_allowed(text, text)                  to service_role;
 grant execute on function public.apply_checkout_session(text, text, text, jsonb, text, numeric, text) to service_role;
+grant execute on function public.record_charge_refund(text, text)                    to service_role;
 grant execute on function public.stripe_event_begin(text, text)                      to service_role;
 grant execute on function public.stripe_event_finish(text, boolean, text)            to service_role;
 grant execute on function public.claim_notification(text, uuid)                      to service_role;

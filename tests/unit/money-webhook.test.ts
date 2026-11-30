@@ -178,12 +178,30 @@ describe('handleStripeEvent', () => {
     expect(retry.send).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the refund update for charge.refunded (the trigger guards the transition)', async () => {
+  it('records a full refund through record_charge_refund (which also releases a refunded deposit hold)', async () => {
     const t = setup();
     const event = { id: 'evt_refund', type: 'charge.refunded', data: { object: { payment_intent: 'pi_test_1', refunded: true } } } as unknown as Stripe.Event;
     const result = await handleStripeEvent(event, t.deps);
     expect(result.httpStatus).toBe(200);
-    expect(t.writes).toEqual(['payments']);
+    expect(t.named('record_charge_refund').map((call) => call.args)).toEqual([{ p_payment_intent_id: 'pi_test_1', p_event_id: 'evt_refund' }]);
+    expect(t.writes).toEqual([]);
+    expect(t.named('stripe_event_finish')[0].args).toMatchObject({ p_ok: true });
+  });
+
+  it('ignores a partial refund', async () => {
+    const t = setup();
+    const event = { id: 'evt_part', type: 'charge.refunded', data: { object: { payment_intent: 'pi_test_1', refunded: false } } } as unknown as Stripe.Event;
+    expect((await handleStripeEvent(event, t.deps)).httpStatus).toBe(200);
+    expect(t.named('record_charge_refund')).toHaveLength(0);
+  });
+
+  it('answers 500 so Stripe retries when the refund cannot be recorded', async () => {
+    const t = setup();
+    t.rpc.mockImplementation(async (fn: string) =>
+      fn === 'record_charge_refund' ? { data: null, error: { message: 'connection reset' } } : { data: fn === 'stripe_event_begin' ? 'process' : null, error: null },
+    );
+    const event = { id: 'evt_refund', type: 'charge.refunded', data: { object: { payment_intent: 'pi_test_1', refunded: true } } } as unknown as Stripe.Event;
+    expect((await handleStripeEvent(event, t.deps)).httpStatus).toBe(500);
   });
 });
 

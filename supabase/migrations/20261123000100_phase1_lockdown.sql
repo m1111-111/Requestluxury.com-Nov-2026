@@ -7,7 +7,8 @@
 -- 1. Visitors can no longer write to leads or sponsor_events directly, nor
 --    call create_lead, unlock_deal_room or submit_dealer_application with the
 --    public anon key. The site's own server routes do that, with rate limits.
--- 2. is_admin() requires a multi-factor session (aal2).
+-- 2. is_admin() requires a multi-factor session (aal2) with an authenticator-app
+--    proof no older than 12 hours, the same rule as the /admin pages.
 --
 -- This breaks the original site's anonymous forms, sponsor counting and (until
 -- MFA is set up) its admin area, by design.
@@ -27,7 +28,19 @@ revoke execute on function public.submit_dealer_application(jsonb, jsonb)   from
 -- Admin rights need the admin role AND a session verified with a second factor.
 create or replace function public.is_admin()
 returns boolean language sql stable security definer set search_path = '' as $$
+  -- The same rule as adminAccessDecision in lib/admin-access.ts: an authenticator-app (TOTP)
+  -- proof no older than 12 hours (and no more than 5 minutes in the future, for clock skew).
   select coalesce(public.request_aal() = 'aal2', false)
+     and exists (
+       select 1
+         from jsonb_array_elements(coalesce(
+                case when jsonb_typeof(nullif(current_setting('request.jwt.claims', true), '')::jsonb -> 'amr') = 'array'
+                     then nullif(current_setting('request.jwt.claims', true), '')::jsonb -> 'amr' end,
+                '[]'::jsonb)) as a
+        where a ->> 'method' = 'totp'
+          and (a ->> 'timestamp') ~ '^[0-9]{1,12}$'
+          and to_timestamp((a ->> 'timestamp')::bigint) between now() - interval '12 hours' and now() + interval '5 minutes'
+     )
      and exists (
        select 1 from public.profiles p
        where p.id = (select auth.uid()) and p.role = 'admin'

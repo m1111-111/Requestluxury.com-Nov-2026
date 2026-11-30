@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { CircleCheck, ShieldCheck } from 'lucide-react';
 import { usePreferences } from '@/components/providers/PreferencesProvider';
 import type { ConciergeField } from '@/lib/concierge';
 import { recallContact, rememberContact } from '@/lib/contact-memory';
-import { formatDate } from '@/lib/format';
 import type { LeadReceipt, LeadType } from '@/types';
+import { leadSuccessView, type LeadSuccessCopy } from './lead-success';
 
 export interface LeadFormProps {
   leadType: LeadType;
@@ -22,6 +22,8 @@ export interface LeadFormProps {
   tone?: 'light' | 'dark';
   /** Shown under the confirmation, for example an onward partner link. */
   afterSuccess?: ReactNode;
+  /** Replaces the confirmation wording (the stays page: no "Protected until" line). */
+  success?: LeadSuccessCopy;
   onSuccess?: (receipt: LeadReceipt) => void;
   /** Where the form posts; the stays page uses its own route. */
   endpoint?: string;
@@ -38,6 +40,7 @@ export function LeadForm({
   submitLabel,
   tone = 'light',
   afterSuccess,
+  success,
   onSuccess,
   endpoint = '/api/leads',
 }: LeadFormProps) {
@@ -97,16 +100,20 @@ export function LeadForm({
   };
 
   if (receipt) {
+    const view = leadSuccessView(receipt, success, { thanks: t('form.thanks'), reference: t('form.reference') });
     return (
       <div role="status" className={`border p-6 ${dark ? 'border-gold/40 bg-white/5 text-white' : 'border-gold/50 bg-ivory text-charcoal'}`}>
         <CircleCheck aria-hidden="true" className="h-7 w-7 text-gold" />
-        <p className="mt-3 font-serif text-2xl">{t('form.thanks')}</p>
+        <p className="mt-3 font-serif text-2xl">{view.title}</p>
         <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          <dt className={dark ? 'text-white/60' : 'text-stone'}>{t('form.reference')}</dt>
-          <dd className="font-semibold tracking-wide">{receipt.reference}</dd>
-          <dt className={dark ? 'text-white/60' : 'text-stone'}>Protected until</dt>
-          <dd>{formatDate(receipt.protection_expires_at)}</dd>
+          {view.rows.map((row, index) => (
+            <Fragment key={row.label}>
+              <dt className={dark ? 'text-white/60' : 'text-stone'}>{row.label}</dt>
+              <dd className={index === 0 ? 'font-semibold tracking-wide' : undefined}>{row.value}</dd>
+            </Fragment>
+          ))}
         </dl>
+        {view.note && <p className={`mt-4 text-sm leading-relaxed ${dark ? 'text-white/75' : 'text-charcoal'}`}>{view.note}</p>}
         {afterSuccess && <div className="mt-5">{afterSuccess}</div>}
       </div>
     );

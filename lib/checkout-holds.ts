@@ -42,6 +42,27 @@ export function listingLineItems(p: {
   return items;
 }
 
+/**
+ * The payment-intent part of a listing checkout. With Stripe Connect the payment goes to the
+ * dealer's account and the platform keeps the fee (Buyer's Service Fee or Winning Bidder Premium)
+ * plus the VAT on it, which the platform owes.
+ */
+export function listingPaymentIntentData(p: {
+  metadata: Record<string, string>;
+  description: string;
+  connectedAccount: string | null;
+  feeMinor: number;
+  vatMinor: number;
+}): Stripe.Checkout.SessionCreateParams.PaymentIntentData {
+  const data: Stripe.Checkout.SessionCreateParams.PaymentIntentData = { metadata: p.metadata, description: p.description };
+  if (p.connectedAccount) {
+    data.transfer_data = { destination: p.connectedAccount };
+    data.application_fee_amount = p.feeMinor + p.vatMinor;
+    p.metadata.connected_account = p.connectedAccount;
+  }
+  return data;
+}
+
 export interface CheckoutAnswer {
   status: number;
   body: Record<string, unknown>;

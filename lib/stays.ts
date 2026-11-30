@@ -34,6 +34,13 @@ export const STAY_LIMITS = {
 export const STAY_ENQUIRY_NOTICE =
   'This is an enquiry, not a booking. Nothing is reserved until the operator confirms it in writing. RequestLuxury does not take payment for stays.';
 
+/** The confirmation on /stays: the reference and the notice, never a "Protected until" date. */
+export const STAY_SUCCESS_COPY = {
+  title: 'Thank you. We have received your stay enquiry.',
+  note: STAY_ENQUIRY_NOTICE,
+  showProtection: false,
+} as const;
+
 /** Same message as the database refuses with, for any attempt to add a second subject. */
 export const ONE_STAY_ONLY = 'A stay enquiry covers one property and one stay only.';
 

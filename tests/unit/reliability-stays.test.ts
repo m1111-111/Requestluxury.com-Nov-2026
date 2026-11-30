@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { STAY_METADATA_KEYS, STAY_TYPES, parseStayEnquiry } from '@/lib/stays';
+import { leadSuccessView } from '@/components/forms/lead-success';
+import { STAY_ENQUIRY_NOTICE, STAY_METADATA_KEYS, STAY_SUCCESS_COPY, STAY_TYPES, parseStayEnquiry } from '@/lib/stays';
 
 const TODAY = new Date('2026-11-23T09:30:00Z');
 
@@ -273,5 +274,26 @@ describe.skipIf(!securityContractsPresent)('POST /api/stays/enquiry', () => {
     const response = await POST(post(enquiry()));
     expect(response.status).toBe(503);
     expect(response.headers.get('retry-after')).toBe('120');
+  });
+});
+
+describe('stay enquiry confirmation', () => {
+  const receipt = { reference: 'RL-2026-00042', protection_expires_at: '2027-11-23T09:30:00Z' };
+  const labels = { thanks: 'Thank you. Your request is registered.', reference: 'Your reference' };
+
+  it('shows the reference and the stays notice, and never a protection date', () => {
+    const view = leadSuccessView(receipt, STAY_SUCCESS_COPY, labels);
+    const text = JSON.stringify(view);
+    expect(text).not.toMatch(/Protected/i);
+    expect(text).not.toContain('registered');
+    expect(view.rows).toEqual([{ label: 'Your reference', value: 'RL-2026-00042' }]);
+    expect(view.note).toBe(STAY_ENQUIRY_NOTICE);
+  });
+
+  it('keeps the introduction wording and protection date for every other form', () => {
+    const view = leadSuccessView(receipt, undefined, labels);
+    expect(view.title).toBe(labels.thanks);
+    expect(view.rows.map((row) => row.label)).toEqual(['Your reference', 'Protected until']);
+    expect(view.note).toBeNull();
   });
 });

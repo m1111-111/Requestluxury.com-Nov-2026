@@ -1,7 +1,6 @@
 import { NextResponse, after } from 'next/server';
-import type Stripe from 'stripe';
 import { closeAuctionArgs } from '@/lib/auction-close';
-import { holdDepositDescription, lineItem, listingLineItems, startHeldCheckout, type HoldKind } from '@/lib/checkout-holds';
+import { holdDepositDescription, lineItem, listingLineItems, listingPaymentIntentData, startHeldCheckout, type HoldKind } from '@/lib/checkout-holds';
 import { getSessionContext } from '@/lib/auth';
 import { FEES, SITE } from '@/lib/constants';
 import { LISTING_COLUMNS } from '@/lib/data';
@@ -319,7 +318,12 @@ export async function POST(request: Request) {
   }
 
   const currency = chargeCurrency();
-  const { rates } = await getRates();
+  const { rates, live: fxLive, asOf: fxAsOf } = await getRates();
+  if (currency !== 'usd' && !fxLive) {
+    // Never charge at the built-in fallback rates: the concierge sends the exact amount instead.
+    console.warn('[checkout] live exchange rates unavailable; listing checkout handed to the concierge.');
+    return registerOffline((reference) => `Your request is registered as ${reference}. We could not confirm today's exchange rate just now, so our concierge will send secure payment instructions by email.`);
+  }
   const baseMinor = usdToMinor(baseUsd, currency, rates);
   const feeMinor = feeUsd > 0 ? usdToMinor(feeUsd, currency, rates) : 0;
   const vatMinor = vatUsd > 0 ? usdToMinor(vatUsd, currency, rates) : 0;
@@ -345,15 +349,18 @@ export async function POST(request: Request) {
 
   const createSession = ({ holdId, reference }: { holdId: string; reference: string }) => {
     const metadata: Record<string, string> = { kind, listing_id: listingId, lead_reference: reference, buyer_email: email, hold_id: holdId };
-    const paymentIntentData: Stripe.Checkout.SessionCreateParams.PaymentIntentData = {
+    if (currency !== 'usd') {
+      // The rate used, so the amount charged can be traced back to the USD price.
+      metadata.fx_usd_rate = String(rates[currency.toUpperCase() as keyof typeof rates]);
+      if (fxAsOf) metadata.fx_as_of = fxAsOf;
+    }
+    const paymentIntentData = listingPaymentIntentData({
       metadata,
       description: `${kind.replace(/_/g, ' ')}: ${listingTitle} (${reference})`,
-    };
-    if (connectedAccount) {
-      paymentIntentData.transfer_data = { destination: connectedAccount };
-      paymentIntentData.application_fee_amount = feeMinor + vatMinor;
-      metadata.connected_account = connectedAccount;
-    }
+      connectedAccount,
+      feeMinor,
+      vatMinor,
+    });
     const lineItems = listingLineItems({
       currency,
       reference,
