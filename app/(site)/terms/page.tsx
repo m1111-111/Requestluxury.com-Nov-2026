@@ -52,8 +52,8 @@ export default function TermsPage() {
         shown before payment. VAT is charged on that fee only where a VAT line is shown before you pay; VAT is never added to the price of the asset itself.
       </p>
       <p>
-        A hold deposit reserves the asset for the hold period shown on the listing, starting when we receive the deposit. During that period we do not offer the
-        asset to anyone else on the Platform, and we ask the Partner to hold it for you. The deposit is credited against the purchase price, or refunded if you
+        Once we receive a hold deposit, we do not offer the asset to anyone else on the Platform for the hold period shown on the listing, and we ask the
+        Partner to hold it for you. The deposit is credited against the purchase price, or refunded if you
         decide not to proceed within that period or if the asset does not match its description. Refunds are arranged by our concierge desk.
       </p>
       <p>Your statutory rights as a consumer, where they apply, are not affected.</p>
