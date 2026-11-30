@@ -421,8 +421,9 @@ begin
        or substr(new.metadata ->> 'departure', 5, 1) <> '-' or substr(new.metadata ->> 'departure', 8, 1) <> '-' then
       raise exception 'A stay enquiry covers one property and one stay only' using errcode = '22023';
     end if;
-    -- Dates as YYYY-MM-DD, whole numbers of guests. No regular expressions here: a dollar sign
-    -- inside this function body confuses the Supabase CLI's statement splitter.
+    -- Dates as YYYY-MM-DD, whole numbers of guests. Checked by casting, not with regular
+    -- expressions: several patterns ending in a dollar sign here made the Supabase CLI
+    -- cut this function short when splitting the file into statements.
     begin
       v_arrival   := (new.metadata ->> 'arrival')::date;
       v_departure := (new.metadata ->> 'departure')::date;
