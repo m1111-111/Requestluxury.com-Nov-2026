@@ -44,7 +44,7 @@ export function ShowroomDeposit() {
 
       <Modal open={open} onClose={() => setOpen(false)} title="Start your showroom build" size="lg">
         {notice?.tone === 'ok' ? (
-          <p role="status" className="border border-burgundy/50 bg-mist p-5 text-[15px] leading-relaxed text-ink">
+          <p role="status" className="border-s-2 border-burgundy bg-surface px-5 py-4 text-[15px] leading-relaxed text-ink">
             {notice.text}
           </p>
         ) : (

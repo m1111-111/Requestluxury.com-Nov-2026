@@ -65,7 +65,7 @@ export function SignInForm({ nextPath }: { nextPath: string }) {
 
   if (!supabase) {
     return (
-      <p role="status" className="border border-burgundy/50 bg-mist p-5 text-sm leading-relaxed text-ink">
+      <p role="status" className="border-s-2 border-burgundy bg-surface px-5 py-4 text-sm leading-relaxed text-ink">
         Accounts switch on once the Supabase keys are added. See <strong className="font-semibold">DEPLOYMENT_GUIDE.md</strong>, step 2.
       </p>
     );

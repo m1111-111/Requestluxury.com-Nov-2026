@@ -22,15 +22,15 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   return (
     <section className="container-rl grid min-h-[70vh] items-center gap-12 py-16 lg:grid-cols-2 lg:gap-20">
       <div>
-        <p className="eyebrow">Members</p>
+        <p className="eyebrow">Your account</p>
         <h1 className="display mt-4 text-5xl text-ink md:text-6xl">Your private account</h1>
         <p className="mt-6 max-w-md text-[1.02rem] leading-relaxed text-slate">
           Sign in to bid in timed auctions, see documents released to verified buyers, manage your dealer inventory, and keep your enquiries in one place.
         </p>
       </div>
-      <div className="border border-line bg-surface p-6 md:p-8">
+      <div className="border-t border-ink bg-surface pt-8 lg:border lg:border-line lg:p-10">
         {message && (
-          <p role="status" className="mb-6 border-s-2 border-burgundy bg-mist px-4 py-3 text-sm leading-relaxed text-ink">
+          <p role="status" className="mb-6 border-s-2 border-burgundy bg-surface px-4 py-3 text-sm leading-relaxed text-ink">
             {message}
           </p>
         )}

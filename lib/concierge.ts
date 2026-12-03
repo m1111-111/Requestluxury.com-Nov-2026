@@ -29,6 +29,12 @@ export interface ConciergeService {
 
 const unsplash = (id: string) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1600&q=80`;
 
+/** The name the concierge desk goes by in the redesign (navigation, titles, breadcrumbs). */
+export const PRIVATE_OFFICE_NAME = 'Private Office';
+
+/** Hero for the Private Office index (/concierge): an empty panelled library reading room. See docs/DEMO_IMAGES.md. */
+export const PRIVATE_OFFICE_HERO = unsplash('1793537661218-a00279be60da');
+
 const villiersId = (process.env.NEXT_PUBLIC_VILLIERS_AFFILIATE_ID || '').replace(/[^\w-]/g, '');
 
 /** Partner links used by the charter tab and the affiliate concierge box. */
@@ -67,7 +73,7 @@ export const CONCIERGE_SERVICES: ConciergeService[] = [
     ],
     messageLabel: 'Anything we should know?',
     messagePlaceholder: 'Return date, preferred aircraft, pets, catering…',
-    image: unsplash('1792500285805-8b9b8a9f00e0'),
+    image: unsplash('1778107295992-345ca9e7eb3d'),
     inNav: true,
   },
   {
@@ -120,7 +126,7 @@ export const CONCIERGE_SERVICES: ConciergeService[] = [
     ],
     messageLabel: 'What should we find?',
     messagePlaceholder: 'e.g. Patek Philippe 5711/1A-010, full set, 2019 or later, unpolished.',
-    image: unsplash('1662384197911-e82189f4dc60'),
+    image: unsplash('1653405507161-da7d205d86f4'),
     inNav: true,
   },
   {
@@ -147,7 +153,7 @@ export const CONCIERGE_SERVICES: ConciergeService[] = [
     messageLabel: 'Tell us about the student',
     messagePlaceholder: 'Languages spoken, interests, any dates that must be avoided…',
     disclosure: 'RequestLuxury does not represent any school. We advise independently and admission decisions rest with each institution.',
-    image: unsplash('1697193303690-48521aa1b84d'),
+    image: unsplash('1733950489653-17fbc292d34c'),
     inNav: true,
   },
   {
@@ -174,7 +180,8 @@ export const CONCIERGE_SERVICES: ConciergeService[] = [
     messageLabel: 'What do you want from the programme?',
     messagePlaceholder: 'Career goals, schools already considered, constraints on travel…',
     disclosure: 'RequestLuxury does not represent any business school. We advise independently and admission decisions rest with each institution.',
-    image: unsplash('1704026437995-a4c44a5ebc1a'),
+    // Empty panelled lecture hall (docs/DEMO_IMAGES.md); replaces a skyline whose office tower carried a lit company sign.
+    image: unsplash('1795263215302-2558e9a22e95'),
     inNav: true,
   },
   {
@@ -202,7 +209,8 @@ export const CONCIERGE_SERVICES: ConciergeService[] = [
     messageLabel: 'What is the transfer for?',
     messagePlaceholder: 'Property completion in Dubai, deposit on a yacht…',
     disclosure: REGULATED_NOTE + ' Savings depend on the amount, currency pair and market conditions on the day and are not guaranteed.',
-    image: unsplash('1667035100694-ff123f76f17d'),
+    // Close-up of a vintage globe over Europe (docs/DEMO_IMAGES.md); replaces a skyline with lit company signs on the towers.
+    image: unsplash('1771797628950-13b9a9589f37'),
     inNav: true,
   },
   {
@@ -257,7 +265,7 @@ export const CONCIERGE_SERVICES: ConciergeService[] = [
     messageLabel: 'Anything the broker should know?',
     messagePlaceholder: 'Purchase date, storage, existing cover…',
     disclosure: REGULATED_NOTE,
-    image: unsplash('1637718231776-382e68dc08df'),
+    image: unsplash('1566254488277-aebfe9ebb6a8'),
     inNav: false,
   },
 ];

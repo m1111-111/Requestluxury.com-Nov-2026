@@ -6,6 +6,8 @@ export interface JournalArticle {
   publishedAt: string;
   readMinutes: number;
   image: string;
+  /** One sentence quoted word for word from the article's own text, shown as a centred pull quote. */
+  pullQuote?: string;
   sections: Array<{ heading?: string; paragraphs: string[] }>;
 }
 
@@ -20,7 +22,9 @@ export const JOURNAL: JournalArticle[] = [
     category: 'Buying privately',
     publishedAt: '2026-11-10',
     readMinutes: 4,
-    image: unsplash('1757862351841-c6f7ac0b0201'),
+    // Wax-sealed handmade-paper envelope on dark wood (docs/DEMO_IMAGES.md); replaces a room whose magazines showed a trade mark.
+    image: unsplash('1641477176034-1a3e10c343a8'),
+    pullQuote: 'A registration is not a reservation and it creates no obligation to buy.',
     sections: [
       {
         paragraphs: [
@@ -59,6 +63,7 @@ export const JOURNAL: JournalArticle[] = [
     publishedAt: '2026-11-06',
     readMinutes: 3,
     image: unsplash('1781795414968-8ece31826420'),
+    pullQuote: 'A permit is evidence that an advert was authorised, not a substitute for due diligence.',
     sections: [
       {
         paragraphs: [
@@ -90,7 +95,10 @@ export const JOURNAL: JournalArticle[] = [
     category: 'How it works',
     publishedAt: '2026-11-03',
     readMinutes: 4,
-    image: unsplash('1662384197911-e82189f4dc60'),
+    // Gavel and block on white marble (docs/DEMO_IMAGES.md); replaces a watch photo whose dial showed a logo.
+    image: unsplash('1589391886645-d51941baf7fb'),
+    pullQuote:
+      'The deposit is credited against the purchase price if you proceed and refunded if you do not, or if the asset does not match its description.',
     sections: [
       {
         paragraphs: [
@@ -133,4 +141,9 @@ export const JOURNAL: JournalArticle[] = [
 
 export function getArticle(slug: string): JournalArticle | undefined {
   return JOURNAL.find((article) => article.slug === slug);
+}
+
+/** Where the pull quote sits: after the second section, or after the only one. */
+export function pullQuoteAfterSection(article: JournalArticle): number {
+  return Math.min(1, article.sections.length - 1);
 }

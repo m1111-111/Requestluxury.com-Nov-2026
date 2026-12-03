@@ -24,7 +24,7 @@ export default async function AccountPage() {
 
   return (
     <section className="container-rl py-14 md:py-20">
-      <p className="eyebrow">Members</p>
+      <p className="eyebrow">Your account</p>
       <h1 className="display mt-4 text-5xl text-ink md:text-6xl">{profile?.full_name ? `Welcome, ${profile.full_name.split(' ')[0]}` : 'Your account'}</h1>
 
       <div className="mt-12 grid gap-8 lg:grid-cols-[400px_1fr]">
@@ -47,7 +47,7 @@ export default async function AccountPage() {
             </p>
             {!profile?.is_verified_buyer && (
               <p className="mt-2 text-xs leading-relaxed text-slate">
-                Open any live auction and choose “Request bidder verification”, or <Link href="/contact" className="text-burgundy underline underline-offset-2">contact the concierge</Link>.
+                Open any live auction and choose “Request bidder verification”, or <Link href="/contact" className="text-burgundy underline underline-offset-2">contact the Private Office</Link>.
               </p>
             )}
 

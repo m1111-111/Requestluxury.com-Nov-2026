@@ -1,66 +1,81 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Mail, MessageCircle } from 'lucide-react';
-import { LeadForm } from '@/components/forms/LeadForm';
+import { RequestInformationForm } from '@/components/forms/RequestInformationForm';
+import { SectionTitle } from '@/components/ui/SectionTitle';
+import { PRIVATE_OFFICE_NAME } from '@/lib/concierge';
 import { SITE } from '@/lib/constants';
 
 export const metadata: Metadata = {
-  title: 'Contact the Concierge Desk',
-  description: 'Speak to the RequestLuxury concierge desk about an asset, a charter, a bespoke search or a partnership.',
+  title: 'Contact the Private Office',
+  description: 'Speak to the RequestLuxury Private Office about an asset, a charter, a bespoke search or a partnership.',
   alternates: { canonical: '/contact' },
 };
 
+/** Topics offered on the general enquiry; stored as metadata.topic, as before the redesign. */
+const CONTACT_TOPICS = ['A listing', 'Bespoke sourcing', 'Charter', 'Selling with RequestLuxury', 'Sponsorship', 'Press', 'Something else'];
+
 export default function ContactPage() {
   return (
-    <section className="container-rl grid gap-12 py-16 md:py-24 lg:grid-cols-[1fr_520px] lg:gap-20">
-      <div>
-        <p className="eyebrow">Concierge desk</p>
-        <h1 className="display mt-4 text-5xl text-ink md:text-7xl">How can we help?</h1>
-        <p className="mt-6 max-w-xl text-[1.05rem] leading-relaxed text-slate">
-          Ask about a listing, brief us on something you want found, or talk to us about listing your inventory. A specialist replies personally, normally within
-          one business day.
-        </p>
-        <ul className="mt-10 space-y-5">
-          <li className="flex items-center gap-4">
-            <span className="flex h-12 w-12 items-center justify-center border border-burgundy/50 bg-surface">
-              <Mail aria-hidden="true" className="h-5 w-5 text-burgundy" strokeWidth={1.5} />
-            </span>
-            <span>
-              <span className="label !mb-0">Email</span>
-              <a href={`mailto:${SITE.conciergeEmail}`} className="text-[15px] font-semibold text-ink hover:text-burgundy">
-                {SITE.conciergeEmail}
-              </a>
-            </span>
-          </li>
-          {SITE.whatsapp && (
-            <li className="flex items-center gap-4">
-              <span className="flex h-12 w-12 items-center justify-center border border-burgundy/50 bg-surface">
-                <MessageCircle aria-hidden="true" className="h-5 w-5 text-burgundy" strokeWidth={1.5} />
-              </span>
-              <span>
-                <span className="label !mb-0">WhatsApp</span>
-                <a href={`https://wa.me/${SITE.whatsapp}`} target="_blank" rel="noopener noreferrer" className="text-[15px] font-semibold text-ink hover:text-burgundy">
-                  Message the concierge
-                </a>
-              </span>
-            </li>
-          )}
-        </ul>
-      </div>
-      <div className="border border-line bg-surface p-6 md:p-8">
-        <LeadForm
-          leadType="concierge_service"
-          metadata={{ service: 'general-enquiry', source: 'contact-page' }}
-          fields={[
-            {
-              name: 'topic',
-              label: 'Topic',
-              type: 'select',
-              options: ['A listing', 'Bespoke sourcing', 'Charter', 'Selling with RequestLuxury', 'Sponsorship', 'Press', 'Something else'],
-              required: true,
-            },
-          ]}
-          messageLabel="Your message"
-          messageRequired
+    <section aria-labelledby="contact-heading" className="container-rl py-16 md:py-24">
+      <SectionTitle
+        as="h1"
+        id="contact-heading"
+        label={PRIVATE_OFFICE_NAME}
+        title="Contact"
+        display="How can we help?"
+        intro="Ask about a listing, brief us on something you want found, or talk to us about listing your inventory. A specialist replies personally."
+      />
+
+      <div className="mt-12 border-t border-line pt-12">
+        <RequestInformationForm
+          service="general-enquiry"
+          source="contact-page"
+          interests={CONTACT_TOPICS}
+          interestKey="topic"
+          interestLabel="Topic"
+          queryLabel="Your message"
+          queryPlaceholder="A sentence or two is enough. If it is about a listing, include its title or reference."
+          submitLabel="Send message"
+          aside={
+            <>
+              <p className="title-caps text-[11px] text-ink">Write to us</p>
+              <ul className="mt-5 space-y-5">
+                <li className="flex items-center gap-4">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center border border-burgundy/50">
+                    <Mail aria-hidden="true" className="h-5 w-5 text-burgundy" strokeWidth={1.5} />
+                  </span>
+                  <span>
+                    <span className="block text-xs uppercase tracking-[0.14em] text-slate">Email</span>
+                    <a href={`mailto:${SITE.conciergeEmail}`} className="text-[15px] font-medium text-ink hover:text-burgundy">
+                      {SITE.conciergeEmail}
+                    </a>
+                  </span>
+                </li>
+                {SITE.whatsapp && (
+                  <li className="flex items-center gap-4">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center border border-burgundy/50">
+                      <MessageCircle aria-hidden="true" className="h-5 w-5 text-burgundy" strokeWidth={1.5} />
+                    </span>
+                    <span>
+                      <span className="block text-xs uppercase tracking-[0.14em] text-slate">WhatsApp</span>
+                      <a href={`https://wa.me/${SITE.whatsapp}`} target="_blank" rel="noopener noreferrer" className="text-[15px] font-medium text-ink hover:text-burgundy">
+                        Message the Private Office
+                      </a>
+                    </span>
+                  </li>
+                )}
+              </ul>
+              <p className="mt-8 title-caps text-[11px] text-ink">Selling with us?</p>
+              <p className="mt-3">
+                Dealers and agencies can apply directly on{' '}
+                <Link href="/sell-with-us#apply" className="text-burgundy underline underline-offset-2 hover:text-burgundy-deep">
+                  Sell With Us
+                </Link>
+                .
+              </p>
+            </>
+          }
         />
       </div>
     </section>

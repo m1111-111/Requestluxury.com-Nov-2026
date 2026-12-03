@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowUpRight, ChevronRight } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, ChevronRight } from 'lucide-react';
 import { LeadForm } from '@/components/forms/LeadForm';
-import { AFFILIATES, CONCIERGE_SERVICES, getConciergeService } from '@/lib/concierge';
+import { PageHero } from '@/components/ui/PageHero';
+import { AFFILIATES, CONCIERGE_SERVICES, PRIVATE_OFFICE_NAME, getConciergeService } from '@/lib/concierge';
 import { SITE } from '@/lib/constants';
 import { imageUrl } from '@/lib/images';
 
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const service = getConciergeService(slug);
   if (!service) return {};
   return {
-    title: service.title,
+    title: `${service.title} · ${PRIVATE_OFFICE_NAME}`,
     description: service.summary,
     alternates: { canonical: `/concierge/${service.slug}` },
     openGraph: {
@@ -55,22 +56,17 @@ export default async function ConciergeServicePage({ params }: PageProps) {
 
   return (
     <>
-      <section className="theme-night relative isolate overflow-hidden bg-night text-white">
-        <img src={imageUrl(service.image, 1800, 60)} alt="" fetchPriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-40" />
-        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-night via-night/65 to-night/45" />
-        <div className="container-rl py-20 md:py-28">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-white/60">
-            <Link href="/concierge" className="hover:text-burgundy">
-              Concierge
-            </Link>
-            <ChevronRight aria-hidden="true" className="h-3 w-3 rtl:rotate-180" />
-            <span aria-current="page">{service.navLabel}</span>
-          </nav>
-          <p className="eyebrow mt-8">{service.eyebrow}</p>
-          <h1 className="display mt-4 max-w-4xl text-5xl md:text-7xl">{service.title}</h1>
-          <p className="mt-6 max-w-2xl text-base leading-relaxed text-white/80 md:text-lg">{service.summary}</p>
-        </div>
-      </section>
+      <nav aria-label="Breadcrumb" className="container-rl flex items-center gap-1.5 py-4 text-xs text-slate">
+        <Link href="/concierge" className="hover:text-burgundy">
+          {PRIVATE_OFFICE_NAME}
+        </Link>
+        <ChevronRight aria-hidden="true" className="h-3 w-3 rtl:rotate-180" />
+        <span aria-current="page" className="text-ink">
+          {service.navLabel}
+        </span>
+      </nav>
+
+      <PageHero image={service.image} label={service.eyebrow} title={service.title} subtitle={service.summary} align="start" size="short" />
 
       <section className="container-rl grid gap-12 py-16 md:py-24 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-16">
         <div>
@@ -79,15 +75,19 @@ export default async function ConciergeServicePage({ params }: PageProps) {
               <p key={paragraph.slice(0, 40)}>{paragraph}</p>
             ))}
           </div>
-          <div className="mt-12 grid gap-px border border-line bg-line sm:grid-cols-3">
+          <div className="mt-14 grid gap-10 sm:grid-cols-3 sm:gap-8">
             {service.highlights.map((highlight) => (
-              <div key={highlight.title} className="bg-surface p-6">
+              <div key={highlight.title} className="border-t border-burgundy pt-5">
                 <h2 className="font-serif text-2xl leading-tight text-ink">{highlight.title}</h2>
                 <p className="mt-3 text-sm leading-relaxed text-slate">{highlight.text}</p>
               </div>
             ))}
           </div>
-          {service.disclosure && <p className="mt-8 max-w-2xl text-xs leading-relaxed text-slate">{service.disclosure}</p>}
+          {service.disclosure && <p className="mt-10 max-w-2xl border-t border-line pt-6 text-xs leading-relaxed text-slate">{service.disclosure}</p>}
+          <Link href="/concierge" className="link-arrow mt-10">
+            <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5 rtl:rotate-180" />
+            All {PRIVATE_OFFICE_NAME} services
+          </Link>
         </div>
 
         <aside className="lg:sticky lg:top-28 lg:self-start">

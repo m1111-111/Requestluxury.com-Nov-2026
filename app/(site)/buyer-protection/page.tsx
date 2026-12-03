@@ -37,20 +37,20 @@ export default function BuyerProtectionPage() {
   ];
   return (
     <>
-      <section className="theme-night bg-night text-white">
-        <div className="container-rl py-20 md:py-28">
-          <p className="eyebrow">Buyer protection</p>
-          <h1 className="display mt-5 max-w-4xl text-5xl md:text-7xl">Registered, referenced and protected for {FEES.protectionMonths} months</h1>
-          <p className="mt-7 max-w-2xl text-base leading-relaxed text-white/75 md:text-lg">
-            Buying something rare means trusting people you have not met. Here is exactly what RequestLuxury does to deserve that trust, and what remains your
-            responsibility.
-          </p>
-        </div>
-      </section>
+      {/* White editorial header: no dark band (dark sections are kept for the footer and the night theme). */}
+      <header className="container-rl pb-14 pt-16 text-center md:pb-20 md:pt-24">
+        <p className="eyebrow">Buyer protection</p>
+        <h1 className="display mx-auto mt-5 max-w-4xl text-5xl text-ink md:text-7xl">Registered, referenced and protected for {FEES.protectionMonths} months</h1>
+        <div aria-hidden="true" className="rule mx-auto mt-8" />
+        <p className="mx-auto mt-8 max-w-2xl text-base leading-relaxed text-slate md:text-lg">
+          Buying something rare means trusting people you have not met. Here is exactly what RequestLuxury does to deserve that trust, and what remains your
+          responsibility.
+        </p>
+      </header>
 
-      <section className="container-rl grid gap-px border-line bg-line py-px sm:grid-cols-2 md:my-20 md:border">
+      <section aria-label="What protection means" className="container-rl grid gap-x-12 gap-y-14 border-t border-line py-16 sm:grid-cols-2 md:py-24">
         {points.map(({ icon: Icon, title, text }) => (
-          <div key={title} className="bg-surface p-8 md:p-10">
+          <div key={title} className="border-t border-burgundy pt-7">
             <Icon aria-hidden="true" className="h-8 w-8 text-burgundy" strokeWidth={1.25} />
             <h2 className="mt-5 font-serif text-3xl text-ink">{title}</h2>
             <p className="mt-3 text-[15px] leading-relaxed text-slate">{text}</p>
@@ -58,7 +58,7 @@ export default function BuyerProtectionPage() {
         ))}
       </section>
 
-      <section className="container-rl max-w-3xl pb-20">
+      <section className="container-rl max-w-3xl border-t border-line pb-20 pt-14">
         <div className="prose-rl text-[1.02rem]">
           <h2>What protection does not mean</h2>
           <p>
@@ -67,7 +67,7 @@ export default function BuyerProtectionPage() {
           </p>
           <p>
             Before you release funds we recommend independent legal advice for property, and an independent inspection, survey or laboratory report for vehicles,
-            yachts, aircraft, watches and jewels. Our concierge can arrange any of these for you.
+            yachts, aircraft, watches and jewels. The Private Office can arrange any of these for you.
           </p>
           <h2>If something goes wrong</h2>
           <p>
@@ -77,7 +77,7 @@ export default function BuyerProtectionPage() {
         </div>
         <div className="mt-10 flex flex-col gap-3 sm:flex-row">
           <Link href="/contact" className="btn btn-primary">
-            Speak to the concierge desk
+            Speak to the Private Office
           </Link>
           <Link href="/journal/fees-deposits-and-premiums-explained" className="btn btn-secondary">
             Fees explained
