@@ -66,26 +66,26 @@ export default async function InvoicePage({ params }: { params: Promise<{ number
   return (
     <section className="container-rl max-w-3xl py-14 md:py-20">
       <p className="eyebrow">Invoice</p>
-      <h1 className="display mt-4 text-4xl text-obsidian md:text-5xl">{invoice.invoice_number}</h1>
+      <h1 className="display mt-4 text-4xl text-ink md:text-5xl">{invoice.invoice_number}</h1>
 
       <div className="mt-10 grid gap-6 sm:grid-cols-2">
-        <div className="border border-sand bg-white p-6">
+        <div className="border border-line bg-surface p-6">
           <p className="label">From</p>
           {sellerLines(vatOn).map((line) => (
-            <p key={line} className="text-sm leading-relaxed text-charcoal">
+            <p key={line} className="text-sm leading-relaxed text-ink">
               {line}
             </p>
           ))}
         </div>
-        <div className="border border-sand bg-white p-6">
+        <div className="border border-line bg-surface p-6">
           <p className="label">Billed to</p>
-          {buyerName && <p className="text-sm font-semibold text-obsidian">{buyerName}</p>}
-          {invoice.buyer.name && invoice.buyer.email && <p className="break-all text-sm text-charcoal">{invoice.buyer.email}</p>}
-          {invoice.buyer.paddle && <p className="text-sm text-charcoal">Paddle {invoice.buyer.paddle}</p>}
+          {buyerName && <p className="text-sm font-semibold text-ink">{buyerName}</p>}
+          {invoice.buyer.name && invoice.buyer.email && <p className="break-all text-sm text-ink">{invoice.buyer.email}</p>}
+          {invoice.buyer.paddle && <p className="text-sm text-ink">Paddle {invoice.buyer.paddle}</p>}
         </div>
       </div>
 
-      <dl className="mt-6 grid gap-2 border border-sand bg-white p-6 text-sm sm:grid-cols-2">
+      <dl className="mt-6 grid gap-2 border border-line bg-surface p-6 text-sm sm:grid-cols-2">
         <div>
           <dt className="label">Issued</dt>
           <dd>{formatLondonDate(invoice.issued_at)}</dd>
@@ -105,7 +105,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ number
           <dt className="label">Lot</dt>
           <dd>
             {invoice.listing.slug ? (
-              <Link href={`/listing/${invoice.listing.slug}`} className="text-gold-deep underline underline-offset-2">
+              <Link href={`/listing/${invoice.listing.slug}`} className="text-burgundy underline underline-offset-2">
                 {invoice.listing.title}
               </Link>
             ) : (
@@ -115,30 +115,30 @@ export default async function InvoicePage({ params }: { params: Promise<{ number
         </div>
       </dl>
 
-      <dl className="mt-6 space-y-2 border border-sand bg-white p-6 text-sm">
+      <dl className="mt-6 space-y-2 border border-line bg-surface p-6 text-sm">
         {amountRows.map(([label, amount]) => (
           <div key={label} className="flex justify-between gap-4">
-            <dt className="text-stone">{label}</dt>
+            <dt className="text-slate">{label}</dt>
             <dd>{formatUsd(Number(amount))}</dd>
           </div>
         ))}
-        <div className="flex justify-between gap-4 border-t border-sand pt-3 font-semibold text-obsidian">
+        <div className="flex justify-between gap-4 border-t border-line pt-3 font-semibold text-ink">
           <dt>Total due</dt>
           <dd>{formatUsd(Number(invoice.total_usd))}</dd>
         </div>
       </dl>
 
       {currency !== 'usd' && (
-        <p className="mt-4 text-xs leading-relaxed text-stone">
+        <p className="mt-4 text-xs leading-relaxed text-slate">
           Amounts are shown in US dollars. Payment is taken in {currency.toUpperCase()} at the exchange rate on the day of payment.
         </p>
       )}
 
       {invoice.status === 'awaiting_payment' && invoice.listing.id && (
         <div className="mt-8">
-          <p className="mb-4 text-sm leading-relaxed text-charcoal">
+          <p className="mb-4 text-sm leading-relaxed text-ink">
             Please pay by {formatLondonDate(invoice.payment_due_at)}. To pay by bank transfer instead, email{' '}
-            <a href={`mailto:${SITE.conciergeEmail}`} className="text-gold-deep underline underline-offset-2">
+            <a href={`mailto:${SITE.conciergeEmail}`} className="text-burgundy underline underline-offset-2">
               {SITE.conciergeEmail}
             </a>{' '}
             quoting {invoice.invoice_number}.

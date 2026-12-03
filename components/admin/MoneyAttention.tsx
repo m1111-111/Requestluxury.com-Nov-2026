@@ -40,7 +40,7 @@ function ResultActions({ resultId }: { resultId: string }) {
     return (
       <div className="grid gap-2">
         <NoticeBar notice={notice} onDismiss={() => setNotice(null)} />
-        <button type="button" onClick={() => setOpen(true)} className="btn btn-outline">
+        <button type="button" onClick={() => setOpen(true)} className="btn btn-secondary">
           Settle or cancel
         </button>
       </div>
@@ -62,13 +62,13 @@ function ResultActions({ resultId }: { resultId: string }) {
         className="input"
       />
       <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={pending || note.trim().length < 3} onClick={() => submit('paid')} className="btn btn-dark">
+        <button type="button" disabled={pending || note.trim().length < 3} onClick={() => submit('paid')} className="btn btn-primary">
           Mark paid
         </button>
-        <button type="button" disabled={pending || note.trim().length < 3} onClick={() => submit('cancelled')} className="btn btn-outline">
+        <button type="button" disabled={pending || note.trim().length < 3} onClick={() => submit('cancelled')} className="btn btn-secondary">
           Cancel result
         </button>
-        <button type="button" disabled={pending} onClick={() => setOpen(false)} className="text-xs font-semibold text-stone hover:text-obsidian">
+        <button type="button" disabled={pending} onClick={() => setOpen(false)} className="text-xs font-semibold text-slate hover:text-ink">
           Close
         </button>
       </div>
@@ -90,7 +90,7 @@ function HoldActions({ holdId }: { holdId: string }) {
     return (
       <div className="grid gap-2">
         <NoticeBar notice={notice} onDismiss={() => setNotice(null)} />
-        <button type="button" onClick={() => setOpen(true)} className="btn btn-outline">
+        <button type="button" onClick={() => setOpen(true)} className="btn btn-secondary">
           Release
         </button>
       </div>
@@ -112,10 +112,10 @@ function HoldActions({ holdId }: { holdId: string }) {
         className="input"
       />
       <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={pending || note.trim().length < 3} onClick={submit} className="btn btn-dark">
+        <button type="button" disabled={pending || note.trim().length < 3} onClick={submit} className="btn btn-primary">
           Release reservation
         </button>
-        <button type="button" disabled={pending} onClick={() => setOpen(false)} className="text-xs font-semibold text-stone hover:text-obsidian">
+        <button type="button" disabled={pending} onClick={() => setOpen(false)} className="text-xs font-semibold text-slate hover:text-ink">
           Close
         </button>
       </div>
@@ -128,10 +128,10 @@ export function MoneyAttention({ data }: { data: AdminMoneyAttention }) {
   const { payments, holds, results } = data;
   return (
     <div className="grid gap-8">
-      <section className="border border-sand bg-white">
-        <h2 className="border-b border-sand px-6 py-4 font-serif text-2xl text-obsidian">Payments needing attention</h2>
+      <section className="border border-line bg-white">
+        <h2 className="border-b border-line px-6 py-4 font-serif text-2xl text-ink">Payments needing attention</h2>
         {payments.length === 0 ? (
-          <p className="px-6 py-6 text-sm text-stone">Nothing needs attention.</p>
+          <p className="px-6 py-6 text-sm text-slate">Nothing needs attention.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="table-rl">
@@ -164,10 +164,10 @@ export function MoneyAttention({ data }: { data: AdminMoneyAttention }) {
         )}
       </section>
 
-      <section className="border border-sand bg-white">
-        <h2 className="border-b border-sand px-6 py-4 font-serif text-2xl text-obsidian">Auction results awaiting payment</h2>
+      <section className="border border-line bg-white">
+        <h2 className="border-b border-line px-6 py-4 font-serif text-2xl text-ink">Auction results awaiting payment</h2>
         {results.length === 0 ? (
-          <p className="px-6 py-6 text-sm text-stone">No results are awaiting payment.</p>
+          <p className="px-6 py-6 text-sm text-slate">No results are awaiting payment.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="table-rl">
@@ -206,10 +206,10 @@ export function MoneyAttention({ data }: { data: AdminMoneyAttention }) {
         )}
       </section>
 
-      <section className="border border-sand bg-white">
-        <h2 className="border-b border-sand px-6 py-4 font-serif text-2xl text-obsidian">Active reservations</h2>
+      <section className="border border-line bg-white">
+        <h2 className="border-b border-line px-6 py-4 font-serif text-2xl text-ink">Active reservations</h2>
         {holds.length === 0 ? (
-          <p className="px-6 py-6 text-sm text-stone">No items are reserved.</p>
+          <p className="px-6 py-6 text-sm text-slate">No items are reserved.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="table-rl">
@@ -234,7 +234,7 @@ export function MoneyAttention({ data }: { data: AdminMoneyAttention }) {
                     </td>
                     <td>
                       {hold.payment_pending_at ? (
-                        <span className={`chip ${hold.bank_transfer_overdue ? 'chip-red' : 'chip-gold'}`}>
+                        <span className={`chip ${hold.bank_transfer_overdue ? 'chip-red' : 'chip-burgundy'}`}>
                           {hold.bank_transfer_overdue ? 'Bank transfer overdue' : 'Bank transfer awaited'}
                         </span>
                       ) : hold.deposit_paid_at ? (

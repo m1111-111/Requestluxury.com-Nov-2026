@@ -39,10 +39,10 @@ export function DealerApplicationForm() {
 
   if (result) {
     return (
-      <div role="status" className="border border-gold/50 bg-white p-8">
-        <CircleCheck aria-hidden="true" className="h-9 w-9 text-gold-deep" strokeWidth={1.25} />
-        <h3 className="mt-4 font-serif text-3xl text-obsidian">Application received</h3>
-        <p className="mt-3 text-[15px] leading-relaxed text-charcoal">
+      <div role="status" className="border border-burgundy/50 bg-surface p-8">
+        <CircleCheck aria-hidden="true" className="h-9 w-9 text-burgundy" strokeWidth={1.25} />
+        <h3 className="mt-4 font-serif text-3xl text-ink">Application received</h3>
+        <p className="mt-3 text-[15px] leading-relaxed text-ink">
           Thank you. Our partnerships team reviews every application and will reply within two business days.
           {result.listings_received > 0 && (
             <>
@@ -57,7 +57,7 @@ export function DealerApplicationForm() {
             <p className="label">
               {result.rejected_total} {result.rejected_total === 1 ? 'row was' : 'rows were'} not imported
             </p>
-            <div className="max-h-64 overflow-auto border border-sand">
+            <div className="max-h-64 overflow-auto border border-line">
               <table className="table-rl">
                 <thead>
                   <tr>
@@ -77,7 +77,7 @@ export function DealerApplicationForm() {
                 </tbody>
               </table>
             </div>
-            <p className="mt-2 text-xs text-stone">Correct these rows and send them to the concierge desk, or upload them from your dealer portal once approved.</p>
+            <p className="mt-2 text-xs text-slate">Correct these rows and send them to the concierge desk, or upload them from your dealer portal once approved.</p>
           </div>
         )}
       </div>
@@ -85,7 +85,7 @@ export function DealerApplicationForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-5 border border-sand bg-white p-6 md:p-8">
+    <form onSubmit={onSubmit} className="grid gap-5 border border-line bg-surface p-6 md:p-8">
       <div className="grid gap-5 md:grid-cols-2">
         <div>
           <label className="label" htmlFor="da-company">
@@ -160,10 +160,10 @@ export function DealerApplicationForm() {
 
       <div>
         <span className="label">Inventory file (optional): CSV or XML, up to 200 listings</span>
-        <label className="flex cursor-pointer flex-col items-center gap-2 border border-dashed border-gold/60 bg-ivory px-6 py-8 text-center transition-colors hover:bg-white">
-          <Upload aria-hidden="true" className="h-6 w-6 text-gold-deep" strokeWidth={1.5} />
-          <span className="text-sm font-semibold text-obsidian">{fileName || 'Choose a file'}</span>
-          <span className="text-xs text-stone">Every listing is reviewed by our moderators before it is published.</span>
+        <label className="flex cursor-pointer flex-col items-center gap-2 border border-dashed border-burgundy/60 bg-mist px-6 py-8 text-center transition-colors hover:bg-surface">
+          <Upload aria-hidden="true" className="h-6 w-6 text-burgundy" strokeWidth={1.5} />
+          <span className="text-sm font-semibold text-ink">{fileName || 'Choose a file'}</span>
+          <span className="text-xs text-slate">Every listing is reviewed by our moderators before it is published.</span>
           <input
             type="file"
             name="inventory"
@@ -172,13 +172,13 @@ export function DealerApplicationForm() {
             onChange={(event) => setFileName(event.target.files?.[0]?.name ?? '')}
           />
         </label>
-        <p className="mt-2 text-xs text-stone">
+        <p className="mt-2 text-xs text-slate">
           Start from our{' '}
-          <a href="/samples/listings-template.csv" download className="text-gold-deep underline underline-offset-2">
+          <a href="/samples/listings-template.csv" download className="text-burgundy underline underline-offset-2">
             CSV template
           </a>{' '}
           or{' '}
-          <a href="/samples/dealer-feed-example.xml" download className="text-gold-deep underline underline-offset-2">
+          <a href="/samples/dealer-feed-example.xml" download className="text-burgundy underline underline-offset-2">
             XML example
           </a>
           .
@@ -197,7 +197,7 @@ export function DealerApplicationForm() {
           {error}
         </p>
       )}
-      <button type="submit" disabled={busy} className="btn btn-dark md:justify-self-start">
+      <button type="submit" disabled={busy} className="btn btn-primary md:justify-self-start">
         {busy ? 'Submitting…' : 'Apply as a Founding Partner'}
       </button>
     </form>

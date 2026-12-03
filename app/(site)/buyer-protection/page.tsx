@@ -37,9 +37,9 @@ export default function BuyerProtectionPage() {
   ];
   return (
     <>
-      <section className="bg-obsidian text-white">
+      <section className="theme-night bg-night text-white">
         <div className="container-rl py-20 md:py-28">
-          <p className="eyebrow eyebrow-light">Buyer protection</p>
+          <p className="eyebrow">Buyer protection</p>
           <h1 className="display mt-5 max-w-4xl text-5xl md:text-7xl">Registered, referenced and protected for {FEES.protectionMonths} months</h1>
           <p className="mt-7 max-w-2xl text-base leading-relaxed text-white/75 md:text-lg">
             Buying something rare means trusting people you have not met. Here is exactly what RequestLuxury does to deserve that trust, and what remains your
@@ -48,12 +48,12 @@ export default function BuyerProtectionPage() {
         </div>
       </section>
 
-      <section className="container-rl grid gap-px border-sand bg-sand py-px sm:grid-cols-2 md:my-20 md:border">
+      <section className="container-rl grid gap-px border-line bg-line py-px sm:grid-cols-2 md:my-20 md:border">
         {points.map(({ icon: Icon, title, text }) => (
-          <div key={title} className="bg-white p-8 md:p-10">
-            <Icon aria-hidden="true" className="h-8 w-8 text-gold-deep" strokeWidth={1.25} />
-            <h2 className="mt-5 font-serif text-3xl text-obsidian">{title}</h2>
-            <p className="mt-3 text-[15px] leading-relaxed text-stone">{text}</p>
+          <div key={title} className="bg-surface p-8 md:p-10">
+            <Icon aria-hidden="true" className="h-8 w-8 text-burgundy" strokeWidth={1.25} />
+            <h2 className="mt-5 font-serif text-3xl text-ink">{title}</h2>
+            <p className="mt-3 text-[15px] leading-relaxed text-slate">{text}</p>
           </div>
         ))}
       </section>
@@ -76,10 +76,10 @@ export default function BuyerProtectionPage() {
           </p>
         </div>
         <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-          <Link href="/contact" className="btn btn-dark">
+          <Link href="/contact" className="btn btn-primary">
             Speak to the concierge desk
           </Link>
-          <Link href="/journal/fees-deposits-and-premiums-explained" className="btn btn-outline">
+          <Link href="/journal/fees-deposits-and-premiums-explained" className="btn btn-secondary">
             Fees explained
           </Link>
         </div>

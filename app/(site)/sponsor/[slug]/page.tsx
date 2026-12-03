@@ -41,7 +41,7 @@ export default async function SponsorReportPage({ params, searchParams }: PagePr
         <div className="max-w-md text-center">
           <p className="eyebrow">Private report</p>
           <h1 className="display mt-4 text-4xl">This report needs its access key</h1>
-          <p className="mt-5 text-sm leading-relaxed text-stone">
+          <p className="mt-5 text-sm leading-relaxed text-slate">
             Sponsor reports open from the private link sent by your account manager. Paste the key from that link below.
           </p>
           <form method="get" className="mt-8 flex gap-2">
@@ -49,7 +49,7 @@ export default async function SponsorReportPage({ params, searchParams }: PagePr
               Access key
             </label>
             <input id="report-key" name="key" required pattern="[a-f0-9]{16,64}" autoComplete="off" placeholder="Access key" className="input" />
-            <button type="submit" className="btn btn-dark shrink-0">
+            <button type="submit" className="btn btn-primary shrink-0">
               Open
             </button>
           </form>
@@ -69,44 +69,44 @@ export default async function SponsorReportPage({ params, searchParams }: PagePr
     <section className="container-rl py-14 md:py-20">
       <p className="eyebrow">Sponsor performance report</p>
       <h1 className="display mt-4 text-4xl md:text-6xl">{report.sponsor.name}</h1>
-      <p className="mt-4 max-w-2xl text-[15px] text-stone">
+      <p className="mt-4 max-w-2xl text-[15px] text-slate">
         “{report.sponsor.headline}” · {report.sponsor.is_active ? 'Live' : 'Paused'} since {formatDate(report.sponsor.created_at)} ·{' '}
         {report.sponsor.verticals.length > 0 ? report.sponsor.verticals.join(', ') : 'all placements'}
       </p>
 
-      <div className="mt-10 grid gap-px border border-sand bg-sand md:grid-cols-3">
+      <div className="mt-10 grid gap-px border border-line bg-line md:grid-cols-3">
         {tiles.map(({ label, value, sub, icon: Icon }) => (
-          <div key={label} className="bg-white p-7">
+          <div key={label} className="bg-surface p-7">
             <div className="flex items-center justify-between">
               <p className="label !mb-0">{label}</p>
-              <Icon aria-hidden="true" className="h-5 w-5 text-gold-deep" strokeWidth={1.5} />
+              <Icon aria-hidden="true" className="h-5 w-5 text-burgundy" strokeWidth={1.5} />
             </div>
-            <p className="mt-4 font-serif text-5xl text-obsidian">{value}</p>
-            <p className="mt-2 text-xs text-stone">{sub}</p>
+            <p className="mt-4 font-serif text-5xl text-ink">{value}</p>
+            <p className="mt-2 text-xs text-slate">{sub}</p>
           </div>
         ))}
       </div>
 
-      <div className="mt-10 border border-sand bg-white p-7">
-        <h2 className="font-serif text-2xl text-obsidian">Daily impressions, last 30 days</h2>
+      <div className="mt-10 border border-line bg-surface p-7">
+        <h2 className="font-serif text-2xl text-ink">Daily impressions, last 30 days</h2>
         <div role="img" aria-label="Bar chart of daily impressions over the last 30 days" className="mt-6 flex h-44 items-end gap-1">
           {report.by_day.map((day) => (
             <div key={day.day} title={`${day.day}: ${day.impressions} impressions, ${day.clicks} clicks`} className="group relative flex h-full flex-1 items-end">
-              <div className="w-full bg-gold/70 transition-colors group-hover:bg-gold-deep" style={{ height: `${Math.max(day.impressions > 0 ? 3 : 0, (day.impressions / maxDay) * 100)}%` }} />
+              <div className="w-full bg-burgundy/70 transition-colors group-hover:bg-burgundy-deep" style={{ height: `${Math.max(day.impressions > 0 ? 3 : 0, (day.impressions / maxDay) * 100)}%` }} />
             </div>
           ))}
         </div>
-        <div className="mt-2 flex justify-between text-[11px] text-stone">
+        <div className="mt-2 flex justify-between text-[11px] text-slate">
           <span>{report.by_day[0]?.day}</span>
           <span>{report.by_day[report.by_day.length - 1]?.day}</span>
         </div>
       </div>
 
       <div className="mt-10 grid gap-10 lg:grid-cols-2">
-        <div className="border border-sand bg-white">
-          <h2 className="border-b border-sand px-7 py-5 font-serif text-2xl text-obsidian">Visitors by country</h2>
+        <div className="border border-line bg-surface">
+          <h2 className="border-b border-line px-7 py-5 font-serif text-2xl text-ink">Visitors by country</h2>
           {report.by_country.length === 0 ? (
-            <p className="px-7 py-8 text-sm text-stone">No impressions have been recorded yet.</p>
+            <p className="px-7 py-8 text-sm text-slate">No impressions have been recorded yet.</p>
           ) : (
             <table className="table-rl">
               <thead>
@@ -130,10 +130,10 @@ export default async function SponsorReportPage({ params, searchParams }: PagePr
             </table>
           )}
         </div>
-        <div className="border border-sand bg-white">
-          <h2 className="border-b border-sand px-7 py-5 font-serif text-2xl text-obsidian">By placement</h2>
+        <div className="border border-line bg-surface">
+          <h2 className="border-b border-line px-7 py-5 font-serif text-2xl text-ink">By placement</h2>
           {report.by_vertical.length === 0 ? (
-            <p className="px-7 py-8 text-sm text-stone">No impressions have been recorded yet.</p>
+            <p className="px-7 py-8 text-sm text-slate">No impressions have been recorded yet.</p>
           ) : (
             <table className="table-rl">
               <thead>
@@ -158,7 +158,7 @@ export default async function SponsorReportPage({ params, searchParams }: PagePr
           )}
         </div>
       </div>
-      <p className="mt-8 text-xs text-stone">
+      <p className="mt-8 text-xs text-slate">
         Figures update in real time. An impression is counted once per page view when at least half of the banner is on screen. Country is taken from the visitor&apos;s
         network location.
       </p>

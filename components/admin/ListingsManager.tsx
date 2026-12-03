@@ -20,7 +20,7 @@ const TABS: Array<{ id: Tab; label: string }> = [
 ];
 
 const STATUS_CHIP: Record<ModerationStatus, string> = {
-  pending_review: 'chip-gold',
+  pending_review: 'chip-burgundy',
   approved: 'chip-green',
   rejected: 'chip-red',
   archived: '',
@@ -83,13 +83,13 @@ export function ListingsManager({ listings, dealers }: { listings: ManagedListin
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow">Submissions queue</p>
-          <h1 className="mt-2 font-serif text-4xl text-obsidian md:text-5xl">Listings</h1>
+          <h1 className="mt-2 font-serif text-4xl text-ink md:text-5xl">Listings</h1>
         </div>
         <div className="flex gap-2">
-          <button type="button" onClick={() => setShowImporter((open) => !open)} className="btn btn-outline">
+          <button type="button" onClick={() => setShowImporter((open) => !open)} className="btn btn-secondary">
             <FileSpreadsheet aria-hidden="true" className="h-4 w-4" /> Bulk import
           </button>
-          <button type="button" onClick={() => setEditing('new')} className="btn btn-dark">
+          <button type="button" onClick={() => setEditing('new')} className="btn btn-primary">
             <Plus aria-hidden="true" className="h-4 w-4" /> New listing
           </button>
         </div>
@@ -98,9 +98,9 @@ export function ListingsManager({ listings, dealers }: { listings: ManagedListin
       <NoticeBar notice={notice} onDismiss={() => setNotice(null)} />
 
       {showImporter && (
-        <section aria-label="Bulk importer" className="border border-gold/40 bg-white p-6">
-          <h2 className="font-serif text-2xl text-obsidian">Admin Bulk Importer</h2>
-          <p className="mt-1 text-sm text-stone">
+        <section aria-label="Bulk importer" className="border border-burgundy/40 bg-white p-6">
+          <h2 className="font-serif text-2xl text-ink">Admin Bulk Importer</h2>
+          <p className="mt-1 text-sm text-slate">
             Upload a CSV or XML file, or paste a dealer XML feed URL. Imported listings enter Pending Review. Rows below the price floors are rejected:{' '}
             {VERTICALS.map((vertical) => `${vertical.label} $${formatNumber(vertical.priceFloorUsd)}+`).join(', ')}.
           </p>
@@ -144,19 +144,19 @@ export function ListingsManager({ listings, dealers }: { listings: ManagedListin
               </select>
             </div>
             <div className="flex flex-wrap items-center gap-4 md:col-span-2">
-              <button type="submit" disabled={pending} className="btn btn-dark">
+              <button type="submit" disabled={pending} className="btn btn-primary">
                 {pending ? 'Importing…' : 'Import listings'}
               </button>
-              <a href="/samples/listings-template.csv" download className="text-xs font-semibold text-gold-deep underline underline-offset-2">
+              <a href="/samples/listings-template.csv" download className="text-xs font-semibold text-burgundy underline underline-offset-2">
                 CSV template
               </a>
-              <a href="/samples/dealer-feed-example.xml" download className="text-xs font-semibold text-gold-deep underline underline-offset-2">
+              <a href="/samples/dealer-feed-example.xml" download className="text-xs font-semibold text-burgundy underline underline-offset-2">
                 XML example
               </a>
             </div>
           </form>
           {importResult && importResult.rejected.length > 0 && (
-            <div className="mt-5 max-h-64 overflow-auto border border-sand">
+            <div className="mt-5 max-h-64 overflow-auto border border-line">
               <table className="table-rl">
                 <thead>
                   <tr>
@@ -180,7 +180,7 @@ export function ListingsManager({ listings, dealers }: { listings: ManagedListin
         </section>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-sand">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line">
         <div role="tablist" aria-label="Moderation status" className="flex overflow-x-auto scrollbar-none">
           {TABS.map((item) => (
             <button
@@ -189,24 +189,24 @@ export function ListingsManager({ listings, dealers }: { listings: ManagedListin
               type="button"
               aria-selected={tab === item.id}
               onClick={() => setTab(item.id)}
-              className={`shrink-0 border-b-2 px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.14em] ${tab === item.id ? 'border-gold text-obsidian' : 'border-transparent text-stone hover:text-obsidian'}`}
+              className={`shrink-0 border-b-2 px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.14em] ${tab === item.id ? 'border-burgundy text-ink' : 'border-transparent text-slate hover:text-ink'}`}
             >
-              {item.label} <span className="ms-1 text-stone">{counts[item.id]}</span>
+              {item.label} <span className="ms-1 text-slate">{counts[item.id]}</span>
             </button>
           ))}
         </div>
         <div className="relative mb-2 w-full sm:w-72">
-          <Search aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone" />
+          <Search aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate" />
           <input type="search" aria-label="Filter listings" placeholder="Filter by title, city, dealer…" value={query} onChange={(event) => setQuery(event.target.value)} className="input !min-h-10 ps-10 !py-2" />
         </div>
       </div>
 
       {visible.length === 0 ? (
-        <p className="border border-dashed border-sand bg-white px-6 py-14 text-center text-sm text-stone">
+        <p className="border border-dashed border-line bg-white px-6 py-14 text-center text-sm text-slate">
           {tab === 'pending_review' ? 'The review queue is clear.' : 'No listings here yet.'}
         </p>
       ) : (
-        <div className="overflow-x-auto border border-sand bg-white">
+        <div className="overflow-x-auto border border-line bg-white">
           <table className="table-rl">
             <thead>
               <tr>
@@ -227,21 +227,21 @@ export function ListingsManager({ listings, dealers }: { listings: ManagedListin
                   <tr key={listing.id}>
                     <td className="min-w-[19rem]">
                       <div className="flex gap-3">
-                        <div className="h-14 w-20 shrink-0 overflow-hidden bg-ivory">
+                        <div className="h-14 w-20 shrink-0 overflow-hidden bg-mist">
                           {listing.images[0] && <img src={imageUrl(listing.images[0], 160, 60)} alt="" loading="lazy" className="h-full w-full object-cover" />}
                         </div>
                         <div className="min-w-0">
-                          <button type="button" onClick={() => setEditing(listing)} className="text-start font-semibold text-obsidian hover:text-gold-deep">
+                          <button type="button" onClick={() => setEditing(listing)} className="text-start font-semibold text-ink hover:text-burgundy">
                             {listing.title}
                           </button>
-                          <p className="mt-0.5 text-xs text-stone">
+                          <p className="mt-0.5 text-xs text-slate">
                             {getVertical(listing.vertical)?.label} · {listing.city}, {listing.country} · {listing.images.length} photos
                           </p>
                           <p className="mt-1 flex flex-wrap gap-1.5">
-                            {listing.is_showcase && <span className="chip">Showcase</span>}
-                            {needsPermit && <span className="chip chip-gold">Trakheesi {listing.trakheesi_permit_number}</span>}
+                            {listing.is_showcase && <span className="chip">Demonstration</span>}
+                            {needsPermit && <span className="chip chip-burgundy">Trakheesi {listing.trakheesi_permit_number}</span>}
                             {listing.moderation_status === 'approved' && (
-                              <a href={`/listing/${listing.slug}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-gold-deep underline underline-offset-2">
+                              <a href={`/listing/${listing.slug}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-burgundy underline underline-offset-2">
                                 View <ExternalLink aria-hidden="true" className="h-3 w-3" />
                               </a>
                             )}
@@ -249,10 +249,10 @@ export function ListingsManager({ listings, dealers }: { listings: ManagedListin
                         </div>
                       </div>
                     </td>
-                    <td>{dealerNames.get(listing.dealer_id ?? '') ?? <span className="text-stone">House</span>}</td>
+                    <td>{dealerNames.get(listing.dealer_id ?? '') ?? <span className="text-slate">House</span>}</td>
                     <td className="whitespace-nowrap font-semibold">
                       ${formatNumber(Number(listing.price_usd))}
-                      {listing.price_on_request && <span className="block text-xs font-normal text-stone">hidden (POA)</span>}
+                      {listing.price_on_request && <span className="block text-xs font-normal text-slate">hidden (POA)</span>}
                     </td>
                     <td className="whitespace-nowrap capitalize">{listing.sale_mode.replace(/_/g, ' ')}</td>
                     <td>
@@ -261,7 +261,7 @@ export function ListingsManager({ listings, dealers }: { listings: ManagedListin
                     <td>
                       <span className={`chip ${STATUS_CHIP[listing.moderation_status]}`}>{listing.moderation_status.replace(/_/g, ' ')}</span>
                     </td>
-                    <td className="whitespace-nowrap text-stone">{formatDate(listing.updated_at)}</td>
+                    <td className="whitespace-nowrap text-slate">{formatDate(listing.updated_at)}</td>
                     <td>
                       <div className="flex flex-wrap justify-end gap-1.5">
                         <button
@@ -271,24 +271,24 @@ export function ListingsManager({ listings, dealers }: { listings: ManagedListin
                           aria-label={listing.is_featured ? 'Remove from featured' : 'Feature on the home page'}
                           title={listing.is_featured ? 'Featured' : 'Feature'}
                           onClick={() => run(() => setListingFeatured(listing.id, !listing.is_featured))}
-                          className="flex h-9 w-9 items-center justify-center border border-sand hover:border-gold"
+                          className="flex h-9 w-9 items-center justify-center border border-line hover:border-burgundy"
                         >
-                          <Star aria-hidden="true" className={`h-4 w-4 ${listing.is_featured ? 'fill-gold text-gold' : 'text-stone'}`} />
+                          <Star aria-hidden="true" className={`h-4 w-4 ${listing.is_featured ? 'fill-burgundy text-burgundy' : 'text-slate'}`} />
                         </button>
-                        <button type="button" onClick={() => setEditing(listing)} className="btn btn-outline btn-sm">
+                        <button type="button" onClick={() => setEditing(listing)} className="btn btn-secondary btn-sm">
                           Edit
                         </button>
                         {listing.moderation_status !== 'approved' && (
-                          <button type="button" disabled={pending} onClick={() => run(() => moderateListing(listing.id, 'approved'))} className="btn btn-gold btn-sm">
+                          <button type="button" disabled={pending} onClick={() => run(() => moderateListing(listing.id, 'approved'))} className="btn btn-primary btn-sm">
                             Approve
                           </button>
                         )}
                         {listing.moderation_status !== 'rejected' && (
-                          <button type="button" disabled={pending} onClick={() => reject(listing)} className="btn btn-outline btn-sm !border-red-300 !text-red-800">
+                          <button type="button" disabled={pending} onClick={() => reject(listing)} className="btn btn-secondary btn-sm !border-red-300 !text-red-800">
                             Reject
                           </button>
                         )}
-                        <button type="button" disabled={pending} onClick={() => remove(listing)} className="btn btn-outline btn-sm">
+                        <button type="button" disabled={pending} onClick={() => remove(listing)} className="btn btn-secondary btn-sm">
                           Delete
                         </button>
                       </div>

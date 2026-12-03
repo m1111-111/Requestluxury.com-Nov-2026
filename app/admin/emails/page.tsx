@@ -17,7 +17,7 @@ interface EmailLogRow {
 
 const STATUS_CHIP: Record<EmailLogRow['status'], string> = {
   sent: 'chip chip-green',
-  logged_only: 'chip chip-gold',
+  logged_only: 'chip chip-burgundy',
   failed: 'chip chip-red',
   skipped: 'chip',
 };
@@ -42,16 +42,16 @@ export default async function AdminEmailsPage() {
   return (
     <>
       <p className="eyebrow">Admin</p>
-      <h1 className="mt-2 font-serif text-4xl text-obsidian md:text-5xl">Email log</h1>
-      <p className="mt-3 max-w-2xl text-sm leading-relaxed text-stone">
+      <h1 className="mt-2 font-serif text-4xl text-ink md:text-5xl">Email log</h1>
+      <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate">
         The latest 200 emails. Only the recipient, subject and outcome are kept (for 13 months), never the message itself.
       </p>
 
-      <section className="mt-8 border border-sand bg-white">
+      <section className="mt-8 border border-line bg-white">
         {error ? (
           <p className="px-6 py-8 text-sm text-red-800">The email log could not be read: {error.message}</p>
         ) : rows.length === 0 ? (
-          <p className="px-6 py-8 text-sm text-stone">No emails recorded yet.</p>
+          <p className="px-6 py-8 text-sm text-slate">No emails recorded yet.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="table-rl">

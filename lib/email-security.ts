@@ -34,9 +34,9 @@ export function mfaFactorAddedEmail(p: { adminEmail: string; at: Date }): EmailM
   ];
   const html = `<!doctype html>
 <html lang="en">
-<body style="margin:0;padding:24px;background:#FAF9F6;font-family:Helvetica,Arial,sans-serif;color:#171717;">
-<div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #E8E4DA;padding:28px;">
-<h1 style="margin:0 0 16px;font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:22px;color:#0B0B0C;">${escapeHtml(subject)}</h1>
+<body style="margin:0;padding:24px;background:#FFFFFF;font-family:Helvetica,Arial,sans-serif;color:#0E1220;">
+<div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #E3E3E8;padding:28px;">
+<h1 style="margin:0 0 16px;font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:22px;color:#0E1220;">${escapeHtml(subject)}</h1>
 ${lines.map((line) => `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;">${escapeHtml(line)}</p>`).join('\n')}
 </div>
 </body>

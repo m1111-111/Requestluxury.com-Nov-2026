@@ -35,7 +35,7 @@ export function PayInvoiceButton({ listingId, name, email }: { listingId: string
 
   return (
     <div>
-      <button type="button" onClick={pay} disabled={busy} className="btn btn-dark w-full sm:w-auto">
+      <button type="button" onClick={pay} disabled={busy} className="btn btn-primary w-full sm:w-auto">
         <CreditCard aria-hidden="true" className="h-4 w-4" />
         {busy ? 'Opening secure checkout…' : 'Pay now'}
       </button>

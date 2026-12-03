@@ -37,19 +37,19 @@ export function ShowroomDeposit() {
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="btn btn-gold w-full sm:w-auto">
+      <button type="button" onClick={() => setOpen(true)} className="btn btn-primary w-full sm:w-auto">
         <CreditCard aria-hidden="true" className="h-4 w-4" />
         Pay £{FEES.showroomDepositGbp} deposit & start
       </button>
 
       <Modal open={open} onClose={() => setOpen(false)} title="Start your showroom build" size="lg">
         {notice?.tone === 'ok' ? (
-          <p role="status" className="border border-gold/50 bg-ivory p-5 text-[15px] leading-relaxed text-charcoal">
+          <p role="status" className="border border-burgundy/50 bg-mist p-5 text-[15px] leading-relaxed text-ink">
             {notice.text}
           </p>
         ) : (
           <form onSubmit={onSubmit} className="grid gap-4">
-            <p className="text-sm leading-relaxed text-stone">
+            <p className="text-sm leading-relaxed text-slate">
               Tell us about your business, then pay the £{FEES.showroomDepositGbp} deposit by card or bank transfer through Stripe. The balance of £
               {FEES.showroomPriceGbp - FEES.showroomDepositGbp} is due when your showroom is delivered.
             </p>
@@ -96,7 +96,7 @@ export function ShowroomDeposit() {
                 {notice.text}
               </p>
             )}
-            <button type="submit" disabled={busy} className="btn btn-gold w-full">
+            <button type="submit" disabled={busy} className="btn btn-primary w-full">
               <CreditCard aria-hidden="true" className="h-4 w-4" />
               {busy ? 'Opening secure checkout…' : `Continue to pay £${FEES.showroomDepositGbp}`}
             </button>

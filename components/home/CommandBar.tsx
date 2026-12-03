@@ -120,14 +120,14 @@ export function CommandBar() {
 
   const confirmation = (receipt: LeadReceipt, onward?: { label: string; href: string }) => (
     <div role="status" className="flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between">
-      <p className="flex items-center gap-3 text-[15px] text-charcoal">
-        <CircleCheck aria-hidden="true" className="h-6 w-6 shrink-0 text-gold-deep" />
+      <p className="flex items-center gap-3 text-[15px] text-ink">
+        <CircleCheck aria-hidden="true" className="h-6 w-6 shrink-0 text-burgundy" />
         <span>
           {t('form.thanks')} <strong className="font-semibold">{receipt.reference}</strong>
         </span>
       </p>
       {onward && (
-        <a href={onward.href} target="_blank" rel="sponsored noopener noreferrer" className="btn btn-dark">
+        <a href={onward.href} target="_blank" rel="sponsored noopener noreferrer" className="btn btn-primary">
           {onward.label}
           <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
         </a>
@@ -153,8 +153,8 @@ export function CommandBar() {
   );
 
   return (
-    <div className="bg-white text-charcoal shadow-float">
-      <div role="tablist" aria-label="What would you like to do?" className="flex overflow-x-auto border-b border-sand scrollbar-none">
+    <div className="bg-white text-ink shadow-float">
+      <div role="tablist" aria-label="What would you like to do?" className="flex overflow-x-auto border-b border-line scrollbar-none">
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -168,10 +168,10 @@ export function CommandBar() {
               setError('');
             }}
             className={`flex shrink-0 items-center gap-2.5 border-b-2 px-5 py-4 text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors md:px-7 ${
-              tab === id ? 'border-gold text-obsidian' : 'border-transparent text-stone hover:text-obsidian'
+              tab === id ? 'border-burgundy text-ink' : 'border-transparent text-slate hover:text-ink'
             }`}
           >
-            <Icon aria-hidden="true" className={`h-4 w-4 ${tab === id ? 'text-gold-deep' : ''}`} />
+            <Icon aria-hidden="true" className={`h-4 w-4 ${tab === id ? 'text-burgundy' : ''}`} />
             {label}
           </button>
         ))}
@@ -211,7 +211,7 @@ export function CommandBar() {
               ))}
             </select>
           </div>
-          <button type="submit" className="btn btn-dark">
+          <button type="submit" className="btn btn-primary">
             <Search aria-hidden="true" className="h-4 w-4" />
             {t('bar.search')}
           </button>
@@ -232,7 +232,7 @@ export function CommandBar() {
           ) : (
             <form onSubmit={onCharter} className="grid gap-4 p-5">
               <div className="grid gap-4 md:grid-cols-[auto_1.2fr_1.2fr_1fr_0.7fr_auto] md:items-end">
-                <div role="radiogroup" aria-label="Charter type" className="flex h-12 border border-sand">
+                <div role="radiogroup" aria-label="Charter type" className="flex h-12 border border-line">
                   {(['jet', 'yacht'] as const).map((option) => (
                     <button
                       key={option}
@@ -241,7 +241,7 @@ export function CommandBar() {
                       aria-checked={mode === option}
                       onClick={() => setMode(option)}
                       className={`flex flex-1 items-center justify-center gap-2 px-4 text-[11px] font-semibold uppercase tracking-[0.14em] ${
-                        mode === option ? 'bg-obsidian text-gold' : 'bg-white text-stone hover:text-obsidian'
+                        mode === option ? 'bg-burgundy text-white' : 'bg-white text-slate hover:text-ink'
                       }`}
                     >
                       {option === 'jet' ? <Plane aria-hidden="true" className="h-4 w-4" /> : <Ship aria-hidden="true" className="h-4 w-4" />}
@@ -274,15 +274,15 @@ export function CommandBar() {
                   <input id="cb-guests" inputMode="numeric" pattern="[0-9]{1,3}" maxLength={3} placeholder="4" value={guests} onChange={(event) => setGuests(event.target.value)} className="input" />
                 </div>
                 {charterStep === 1 && (
-                  <button type="submit" className="btn btn-dark">
+                  <button type="submit" className="btn btn-primary">
                     {t('bar.quote')}
                   </button>
                 )}
               </div>
               {charterStep === 2 && (
-                <div className="grid animate-fade-up gap-4 border-t border-sand pt-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
+                <div className="grid animate-fade-up gap-4 border-t border-line pt-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
                   {contactFields}
-                  <button type="submit" disabled={busy} className="btn btn-dark">
+                  <button type="submit" disabled={busy} className="btn btn-primary">
                     {busy ? t('form.sending') : t('bar.quote')}
                   </button>
                 </div>
@@ -310,7 +310,7 @@ export function CommandBar() {
                 <input id="cb-brief" required minLength={10} maxLength={1000} placeholder={t('bar.sourcing_placeholder')} value={brief} onChange={(event) => setBrief(event.target.value)} className="input" />
               </div>
               {contactFields}
-              <button type="submit" disabled={busy} className="btn btn-dark">
+              <button type="submit" disabled={busy} className="btn btn-primary">
                 {busy ? t('form.sending') : t('bar.send_brief')}
               </button>
               {error && (

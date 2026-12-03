@@ -9,19 +9,19 @@ import { formatLondonDate, formatUsd, percentLabel } from './money';
 function layout(heading: string, bodyHtml: string): string {
   return `<!doctype html>
 <html lang="en">
-<body style="margin:0;padding:0;background:#FAF9F6;font-family:Helvetica,Arial,sans-serif;color:#171717;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FAF9F6;padding:32px 12px;">
+<body style="margin:0;padding:0;background:#FFFFFF;font-family:Helvetica,Arial,sans-serif;color:#0E1220;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFFFFF;padding:32px 12px;">
 <tr><td align="center">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border:1px solid #E8E4DA;">
-<tr><td style="background:#0B0B0C;padding:26px 32px;">
-<div style="font-family:Georgia,'Times New Roman',serif;font-size:20px;letter-spacing:5px;color:#C5A467;">REQUEST LUXURY</div>
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border:1px solid #E3E3E8;">
+<tr><td style="background:#FFFFFF;padding:26px 32px;border-bottom:2px solid #7A1230;">
+<div style="font-family:Georgia,'Times New Roman',serif;font-size:20px;letter-spacing:5px;color:#7A1230;">REQUEST LUXURY</div>
 </td></tr>
 <tr><td style="padding:32px;">
-<h1 style="margin:0 0 18px;font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:26px;line-height:1.25;color:#0B0B0C;">${escapeHtml(heading)}</h1>
+<h1 style="margin:0 0 18px;font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:26px;line-height:1.25;color:#0E1220;">${escapeHtml(heading)}</h1>
 ${bodyHtml}
 </td></tr>
-<tr><td style="padding:20px 32px;border-top:1px solid #E8E4DA;font-size:12px;line-height:1.6;color:#6B6860;">
-RequestLuxury &middot; <a href="${SITE.url}" style="color:#8A6D2F;">${SITE.url.replace(/^https?:\/\//, '')}</a> &middot; ${escapeHtml(SITE.conciergeEmail)}
+<tr><td style="padding:20px 32px;border-top:1px solid #E3E3E8;font-size:12px;line-height:1.6;color:#5A6072;">
+RequestLuxury &middot; <a href="${SITE.url}" style="color:#7A1230;">${SITE.url.replace(/^https?:\/\//, '')}</a> &middot; ${escapeHtml(SITE.conciergeEmail)}
 </td></tr>
 </table>
 </td></tr>
@@ -37,18 +37,18 @@ function rows(pairs: Pairs): string {
     .filter(([, value]) => value !== null && value !== undefined && value !== '')
     .map(
       ([label, value]) =>
-        `<tr><td style="padding:8px 12px 8px 0;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#6B6860;white-space:nowrap;vertical-align:top;">${escapeHtml(label)}</td><td style="padding:8px 0;font-size:14px;line-height:1.5;color:#171717;">${escapeHtml(value)}</td></tr>`,
+        `<tr><td style="padding:8px 12px 8px 0;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#5A6072;white-space:nowrap;vertical-align:top;">${escapeHtml(label)}</td><td style="padding:8px 0;font-size:14px;line-height:1.5;color:#0E1220;">${escapeHtml(value)}</td></tr>`,
     )
     .join('');
-  return `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-top:1px solid #E8E4DA;border-bottom:1px solid #E8E4DA;margin:18px 0;">${cells}</table>`;
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-top:1px solid #E3E3E8;border-bottom:1px solid #E3E3E8;margin:18px 0;">${cells}</table>`;
 }
 
 function paragraph(html: string): string {
-  return `<p style="margin:0 0 14px;font-size:15px;line-height:1.65;color:#171717;">${html}</p>`;
+  return `<p style="margin:0 0 14px;font-size:15px;line-height:1.65;color:#0E1220;">${html}</p>`;
 }
 
 function button(label: string, href: string): string {
-  return `<p style="margin:22px 0 6px;"><a href="${escapeHtml(href)}" style="display:inline-block;background:#0B0B0C;color:#C5A467;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 26px;">${escapeHtml(label)}</a></p>`;
+  return `<p style="margin:22px 0 6px;"><a href="${escapeHtml(href)}" style="display:inline-block;background:#7A1230;color:#FFFFFF;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 26px;">${escapeHtml(label)}</a></p>`;
 }
 
 function plain(pairs: Pairs): string {
@@ -116,7 +116,7 @@ const OUTCOME_LABELS: Record<ClosedLot['outcome'], string> = {
   sold: 'Sold',
   reserve_not_met: 'Reserve not met',
   no_bids: 'No bids',
-  void: 'Void (showcase or withdrawn)',
+  void: 'Void (demonstration or withdrawn)',
 };
 
 /** One summary to the concierge desk for the lots closed since the last run. */

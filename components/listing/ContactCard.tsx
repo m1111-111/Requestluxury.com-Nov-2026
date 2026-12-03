@@ -162,56 +162,56 @@ export function ContactCard({ listing }: { listing: Listing }) {
   const amounts = listing.public_price_usd !== null ? directBuyAmounts(listing.public_price_usd, FEES.buyerServiceFeeRate, vatRate) : null;
 
   return (
-    <div className="border border-sand bg-white shadow-card">
+    <div className="border border-line bg-surface shadow-card">
       <div className="p-6">
         {isAuction ? (
           <AuctionBox listing={listing} onSettle={() => beginCheckout('auction_settlement')} />
         ) : (
           <>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate">
               {listing.price_on_request ? 'Guide price' : listing.vertical === 'residences' ? 'Asking price' : 'Price'}
             </p>
-            <p className="mt-1 font-serif text-[2.6rem] leading-none text-obsidian">
+            <p className="mt-1 font-serif text-[2.6rem] leading-none text-ink">
               {listing.public_price_usd === null ? t('card.poa') : price(listing.public_price_usd)}
             </p>
             {listing.public_price_usd !== null && listing.display_currency !== 'USD' && (
-              <p className="mt-2 text-xs text-stone">Converted at today&apos;s indicative rate. Listed in {listing.display_currency}.</p>
+              <p className="mt-2 text-xs text-slate">Converted at today&apos;s indicative rate. Listed in {listing.display_currency}.</p>
             )}
 
             {online && !showcaseBlocked && listing.sale_mode === 'direct_buy' && amounts !== null && (
-              <dl className="mt-5 space-y-1.5 border-t border-sand pt-4 text-sm">
+              <dl className="mt-5 space-y-1.5 border-t border-line pt-4 text-sm">
                 <div className="flex justify-between gap-4">
-                  <dt className="text-stone">Buyer&apos;s Service Fee ({feePercent}%)</dt>
+                  <dt className="text-slate">Buyer&apos;s Service Fee ({feePercent}%)</dt>
                   <dd>{price(amounts.feeUsd)}</dd>
                 </div>
                 {amounts.vatUsd > 0 && (
                   <div className="flex justify-between gap-4">
-                    <dt className="text-stone">VAT on Buyer&apos;s Service Fee ({percentLabel(vatRate)})</dt>
+                    <dt className="text-slate">VAT on Buyer&apos;s Service Fee ({percentLabel(vatRate)})</dt>
                     <dd>{price(amounts.vatUsd)}</dd>
                   </div>
                 )}
-                <div className="flex justify-between gap-4 font-semibold text-obsidian">
+                <div className="flex justify-between gap-4 font-semibold text-ink">
                   <dt>{amounts.vatUsd > 0 ? "Total including Buyer's Service Fee and VAT on the fee" : 'Total today'}</dt>
                   <dd>{price(amounts.totalUsd)}</dd>
                 </div>
               </dl>
             )}
             {online && !showcaseBlocked && listing.sale_mode === 'hold_deposit' && (
-              <dl className="mt-5 space-y-1.5 border-t border-sand pt-4 text-sm">
-                <div className="flex justify-between gap-4 font-semibold text-obsidian">
+              <dl className="mt-5 space-y-1.5 border-t border-line pt-4 text-sm">
+                <div className="flex justify-between gap-4 font-semibold text-ink">
                   <dt>Refundable hold deposit</dt>
                   <dd>{price(listing.deposit_amount_usd)}</dd>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-stone">Hold period: {listing.hold_period_days ?? 7} days</dt>
+                  <dt className="text-slate">Hold period: {listing.hold_period_days ?? 7} days</dt>
                 </div>
-                <p className="text-xs leading-relaxed text-stone">
+                <p className="text-xs leading-relaxed text-slate">
                   Credited against the purchase price. A {feePercent}% Buyer&apos;s Service Fee applies only if you complete through RequestLuxury.
                 </p>
               </dl>
             )}
             {sellsOnline && !showcaseBlocked && availabilityLabel && (
-              <p className="mt-4 text-sm font-semibold text-obsidian" role="status">
+              <p className="mt-4 text-sm font-semibold text-ink" role="status">
                 {availabilityLabel}
               </p>
             )}
@@ -224,7 +224,7 @@ export function ContactCard({ listing }: { listing: Listing }) {
               type="button"
               disabled={unavailable}
               onClick={() => beginCheckout(listing.sale_mode === 'direct_buy' ? 'direct_buy' : 'hold_deposit')}
-              className="btn btn-gold w-full"
+              className="btn btn-primary w-full"
             >
               <CreditCard aria-hidden="true" className="h-4 w-4" />
               {listing.sale_mode === 'direct_buy' ? t('detail.buy') : t('detail.reserve')}
@@ -234,7 +234,7 @@ export function ContactCard({ listing }: { listing: Listing }) {
             <MessageCircle aria-hidden="true" className="h-4 w-4" />
             {t('detail.whatsapp')}
           </button>
-          <button type="button" onClick={() => setPanel('dossier')} className="btn btn-dark w-full">
+          <button type="button" onClick={() => setPanel('dossier')} className="btn btn-primary w-full">
             <FileText aria-hidden="true" className="h-4 w-4" />
             {t('detail.dossier')}
           </button>
@@ -247,36 +247,36 @@ export function ContactCard({ listing }: { listing: Listing }) {
         )}
 
         {showcaseBlocked && online && (
-          <p className="mt-4 text-xs leading-relaxed text-stone">This is a showcase piece, so online checkout is switched off. Ask the concierge to source one like it.</p>
+          <p className="mt-4 text-xs leading-relaxed text-slate">This is a demonstration listing, so online checkout is switched off. Ask the Private Office to source one like it.</p>
         )}
         {listing.vertical === 'residences' && (
-          <p className="mt-4 text-xs leading-relaxed text-stone">
+          <p className="mt-4 text-xs leading-relaxed text-slate">
             Property transactions are concluded directly with the licensed agent and your own legal advisers. RequestLuxury charges buyers no fee.
           </p>
         )}
 
-        <p className="mt-5 flex items-start gap-2 border-t border-sand pt-4 text-xs leading-relaxed text-stone">
-          <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-gold-deep" />
+        <p className="mt-5 flex items-start gap-2 border-t border-line pt-4 text-xs leading-relaxed text-slate">
+          <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-burgundy" />
           {t('detail.protected')}
         </p>
       </div>
 
       {dealer && (
-        <div className="flex items-center gap-3 border-t border-sand bg-ivory px-6 py-4">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center border border-gold/50 bg-white font-serif text-xl text-gold-deep">
+        <div className="flex items-center gap-3 border-t border-line bg-mist px-6 py-4">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center border border-burgundy/50 bg-surface font-serif text-xl text-burgundy">
             {dealer.company_name.charAt(0)}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-obsidian">{dealer.company_name}</p>
-            <p className="flex items-center gap-1.5 text-xs text-stone">
+            <p className="truncate text-sm font-semibold text-ink">{dealer.company_name}</p>
+            <p className="flex items-center gap-1.5 text-xs text-slate">
               {listing.is_showcase || dealer.is_showcase ? (
                 <>
-                  <Sparkles aria-hidden="true" className="h-3.5 w-3.5 text-gold-deep" />
-                  Showcase partner · {dealer.city}
+                  <Sparkles aria-hidden="true" className="h-3.5 w-3.5 text-burgundy" />
+                  Demonstration partner · {dealer.city}
                 </>
               ) : dealer.is_verified ? (
                 <>
-                  <BadgeCheck aria-hidden="true" className="h-3.5 w-3.5 text-gold-deep" />
+                  <BadgeCheck aria-hidden="true" className="h-3.5 w-3.5 text-burgundy" />
                   {t('card.verified')} · {dealer.city}
                 </>
               ) : (
@@ -290,8 +290,8 @@ export function ContactCard({ listing }: { listing: Listing }) {
       )}
 
       <Modal open={panel === 'dossier'} onClose={() => setPanel(null)} title={t('detail.dossier')}>
-        <p className="mb-5 text-sm leading-relaxed text-stone">
-          Receive the full dossier for <strong className="font-semibold text-charcoal">{listing.title}</strong>. Your enquiry is registered under a
+        <p className="mb-5 text-sm leading-relaxed text-slate">
+          Receive the full dossier for <strong className="font-semibold text-ink">{listing.title}</strong>. Your enquiry is registered under a
           private reference and protected for {FEES.protectionMonths} months.
         </p>
         <LeadForm
@@ -304,7 +304,7 @@ export function ContactCard({ listing }: { listing: Listing }) {
       </Modal>
 
       <Modal open={panel === 'whatsapp'} onClose={() => setPanel(null)} title={t('detail.whatsapp')}>
-        <p className="mb-5 text-sm leading-relaxed text-stone">
+        <p className="mb-5 text-sm leading-relaxed text-slate">
           Tell us who is enquiring and WhatsApp opens with your reference already in the message. You only need to do this once.
         </p>
         <form
@@ -338,7 +338,7 @@ export function ContactCard({ listing }: { listing: Listing }) {
         onClose={() => setPanel(null)}
         title={checkoutKind === 'direct_buy' ? t('detail.buy') : checkoutKind === 'hold_deposit' ? t('detail.reserve') : 'Settle your winning bid'}
       >
-        <p className="mb-5 text-sm leading-relaxed text-stone">
+        <p className="mb-5 text-sm leading-relaxed text-slate">
           You will continue to Stripe&apos;s secure checkout to pay by card or bank transfer. Enter the name and email for your receipt.
         </p>
         <form onSubmit={startCheckout} className="grid gap-4">
@@ -354,7 +354,7 @@ export function ContactCard({ listing }: { listing: Listing }) {
             </label>
             <input id="co-email" type="email" required maxLength={320} autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="input" />
           </div>
-          <button type="submit" disabled={busy} className="btn btn-gold w-full">
+          <button type="submit" disabled={busy} className="btn btn-primary w-full">
             <CreditCard aria-hidden="true" className="h-4 w-4" />
             {busy ? t('form.sending') : 'Continue to secure checkout'}
           </button>

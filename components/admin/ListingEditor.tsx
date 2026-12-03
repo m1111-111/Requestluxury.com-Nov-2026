@@ -140,14 +140,14 @@ export function ListingEditor({ listing, mode, dealers = [], onClose, onSaved, s
             <label className="label" htmlFor="le-mode">
               Sale mode
             </label>
-            <select id="le-mode" value={form.sale_mode} disabled={isResidence} onChange={(event) => set('sale_mode', event.target.value)} className="input disabled:bg-ivory">
+            <select id="le-mode" value={form.sale_mode} disabled={isResidence} onChange={(event) => set('sale_mode', event.target.value)} className="input disabled:bg-mist">
               {SALE_MODES.map((item) => (
                 <option key={item.value} value={item.value}>
                   {item.label}
                 </option>
               ))}
             </select>
-            {isResidence && <p className="mt-1.5 text-xs text-stone">Residences are always enquiry-led.</p>}
+            {isResidence && <p className="mt-1.5 text-xs text-slate">Residences are always enquiry-led.</p>}
           </div>
         </div>
 
@@ -156,7 +156,7 @@ export function ListingEditor({ listing, mode, dealers = [], onClose, onSaved, s
             <label className="label" htmlFor="le-description">
               Description
             </label>
-            <span className={`text-xs ${form.description.trim().length >= 300 ? 'text-green-800' : 'text-stone'}`}>{form.description.trim().length} / 300 characters</span>
+            <span className={`text-xs ${form.description.trim().length >= 300 ? 'text-green-800' : 'text-slate'}`}>{form.description.trim().length} / 300 characters</span>
           </div>
           <textarea id="le-description" rows={7} maxLength={20000} value={form.description} onChange={(event) => set('description', event.target.value)} className="input" />
         </div>
@@ -168,7 +168,7 @@ export function ListingEditor({ listing, mode, dealers = [], onClose, onSaved, s
             </label>
             <input id="le-price" inputMode="decimal" value={form.price_usd} onChange={(event) => set('price_usd', event.target.value)} className="input" />
             {vertical && (
-              <p className={`mt-1.5 text-xs ${belowFloor ? 'font-semibold text-red-700' : 'text-stone'}`}>
+              <p className={`mt-1.5 text-xs ${belowFloor ? 'font-semibold text-red-700' : 'text-slate'}`}>
                 {vertical.label} minimum ${formatNumber(vertical.priceFloorUsd)}
               </p>
             )}
@@ -186,7 +186,7 @@ export function ListingEditor({ listing, mode, dealers = [], onClose, onSaved, s
             </select>
           </div>
           <label className="flex items-center gap-3 self-end pb-3 text-sm">
-            <input type="checkbox" checked={form.price_on_request} onChange={(event) => set('price_on_request', event.target.checked)} className="h-4 w-4 accent-[#8a6d2f]" />
+            <input type="checkbox" checked={form.price_on_request} onChange={(event) => set('price_on_request', event.target.checked)} className="h-4 w-4 accent-[#7a1230]" />
             Price on request (keeps the figure private)
           </label>
           {form.sale_mode === 'hold_deposit' && (
@@ -213,13 +213,13 @@ export function ListingEditor({ listing, mode, dealers = [], onClose, onSaved, s
                 onChange={(event) => set('hold_period_days', event.target.value)}
                 className="input"
               />
-              <p className="mt-1.5 text-xs text-stone">Once the deposit is received, the item is reserved on RequestLuxury for this many days (1 to 60).</p>
+              <p className="mt-1.5 text-xs text-slate">Once the deposit is received, the item is reserved on RequestLuxury for this many days (1 to 60).</p>
             </div>
           )}
         </div>
 
         {form.sale_mode === 'timed_auction' && (
-          <div className="grid gap-4 border border-gold/40 bg-ivory p-4 md:grid-cols-3">
+          <div className="grid gap-4 border border-burgundy/40 bg-mist p-4 md:grid-cols-3">
             <div>
               <label className="label" htmlFor="le-end">
                 Auction closes (your local time)
@@ -285,7 +285,7 @@ export function ListingEditor({ listing, mode, dealers = [], onClose, onSaved, s
                 className={`input ${needsPermit && !form.trakheesi_permit_number.trim() ? '!border-red-400' : ''}`}
               />
               {needsPermit && (
-                <p className="mt-1.5 text-xs text-stone">
+                <p className="mt-1.5 text-xs text-slate">
                   {isAdmin ? 'Verify this number with the Dubai Land Department before approving.' : 'Dubai residences cannot be listed without a valid permit.'}
                 </p>
               )}
@@ -307,7 +307,7 @@ export function ListingEditor({ listing, mode, dealers = [], onClose, onSaved, s
             Specifications (JSON)
           </label>
           <textarea id="le-specs" rows={7} spellCheck={false} value={form.specs} onChange={(event) => set('specs', event.target.value)} className="input font-mono !text-[13px]" />
-          <p className="mt-1.5 text-xs text-stone">Name and value pairs shown in the specification grid, for example {'{"year": 2023, "mileage_km": 4200}'}.</p>
+          <p className="mt-1.5 text-xs text-slate">Name and value pairs shown in the specification grid, for example {'{"year": 2023, "mileage_km": 4200}'}.</p>
         </div>
 
         <div>
@@ -316,15 +316,15 @@ export function ListingEditor({ listing, mode, dealers = [], onClose, onSaved, s
             <button
               type="button"
               onClick={() => set('deal_room_docs', [...form.deal_room_docs, { title: '', kind: 'document', access: 'registered', url: '' }])}
-              className="mb-1.5 inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-gold-deep"
+              className="mb-1.5 inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-burgundy"
             >
               <Plus aria-hidden="true" className="h-3.5 w-3.5" /> Add document
             </button>
           </div>
-          {form.deal_room_docs.length === 0 && <p className="text-xs text-stone">No gated documents. Add floor plans, provenance or reports to capture qualified enquiries.</p>}
+          {form.deal_room_docs.length === 0 && <p className="text-xs text-slate">No gated documents. Add floor plans, provenance or reports to capture qualified enquiries.</p>}
           <div className="grid gap-2">
             {form.deal_room_docs.map((doc, index) => (
-              <div key={index} className="grid gap-2 border border-sand bg-white p-2 md:grid-cols-[1.4fr_0.9fr_1fr_1.6fr_auto]">
+              <div key={index} className="grid gap-2 border border-line bg-white p-2 md:grid-cols-[1.4fr_0.9fr_1fr_1.6fr_auto]">
                 <input aria-label="Document title" placeholder="Title" maxLength={120} value={doc.title} onChange={(event) => setDoc(index, 'title', event.target.value)} className="input" />
                 <select aria-label="Document type" value={doc.kind} onChange={(event) => setDoc(index, 'kind', event.target.value)} className="input capitalize">
                   {DOC_KINDS.map((kind) => (
@@ -338,7 +338,7 @@ export function ListingEditor({ listing, mode, dealers = [], onClose, onSaved, s
                   <option value="verified">Verified buyers only</option>
                 </select>
                 <input aria-label="Document link" type="url" placeholder="https://… link to the PDF" value={doc.url} onChange={(event) => setDoc(index, 'url', event.target.value)} className="input" />
-                <button type="button" aria-label="Remove document" onClick={() => set('deal_room_docs', form.deal_room_docs.filter((_, item) => item !== index))} className="flex h-12 w-10 items-center justify-center text-stone hover:text-red-700">
+                <button type="button" aria-label="Remove document" onClick={() => set('deal_room_docs', form.deal_room_docs.filter((_, item) => item !== index))} className="flex h-12 w-10 items-center justify-center text-slate hover:text-red-700">
                   <Trash2 aria-hidden="true" className="h-4 w-4" />
                 </button>
               </div>
@@ -346,10 +346,10 @@ export function ListingEditor({ listing, mode, dealers = [], onClose, onSaved, s
           </div>
         </div>
 
-        <div className="border border-sand bg-ivory p-4">
+        <div className="border border-line bg-mist p-4">
           <div className="flex items-center justify-between">
             <span className="label !mb-0">Quality score preview</span>
-            <span className="font-serif text-2xl text-obsidian">{quality.score}/100</span>
+            <span className="font-serif text-2xl text-ink">{quality.score}/100</span>
           </div>
           <ul className="mt-3 flex flex-wrap gap-2">
             {quality.parts.map((part) => (
@@ -361,7 +361,7 @@ export function ListingEditor({ listing, mode, dealers = [], onClose, onSaved, s
         </div>
 
         {isAdmin && (
-          <div className="grid gap-4 border-t border-sand pt-6 md:grid-cols-2">
+          <div className="grid gap-4 border-t border-line pt-6 md:grid-cols-2">
             <div>
               <label className="label" htmlFor="le-dealer">
                 Dealer
@@ -376,12 +376,12 @@ export function ListingEditor({ listing, mode, dealers = [], onClose, onSaved, s
               </select>
               <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
                 <label className="flex items-center gap-2">
-                  <input type="checkbox" checked={Boolean(form.is_featured)} onChange={(event) => set('is_featured', event.target.checked)} className="h-4 w-4 accent-[#8a6d2f]" />
+                  <input type="checkbox" checked={Boolean(form.is_featured)} onChange={(event) => set('is_featured', event.target.checked)} className="h-4 w-4 accent-[#7a1230]" />
                   Featured on the home page
                 </label>
                 <label className="flex items-center gap-2">
-                  <input type="checkbox" checked={Boolean(form.is_showcase)} onChange={(event) => set('is_showcase', event.target.checked)} className="h-4 w-4 accent-[#8a6d2f]" />
-                  Showcase (illustrative, not for sale)
+                  <input type="checkbox" checked={Boolean(form.is_showcase)} onChange={(event) => set('is_showcase', event.target.checked)} className="h-4 w-4 accent-[#7a1230]" />
+                  Demonstration Listing (illustrative, not for sale)
                 </label>
               </div>
             </div>
@@ -395,38 +395,38 @@ export function ListingEditor({ listing, mode, dealers = [], onClose, onSaved, s
         )}
 
         {!isAdmin && listing?.admin_notes && (
-          <p className="border-s-2 border-gold bg-ivory px-4 py-3 text-sm leading-relaxed text-charcoal">
+          <p className="border-s-2 border-burgundy bg-mist px-4 py-3 text-sm leading-relaxed text-ink">
             <strong className="font-semibold">Note from our moderators:</strong> {listing.admin_notes}
           </p>
         )}
 
-        <div className="sticky bottom-0 -mx-6 -mb-6 flex flex-wrap items-center gap-3 border-t border-sand bg-alabaster px-6 py-4">
+        <div className="sticky bottom-0 -mx-6 -mb-6 flex flex-wrap items-center gap-3 border-t border-line bg-white px-6 py-4">
           {isAdmin ? (
             <>
-              <button type="button" disabled={pending} onClick={() => submit('approve')} className="btn btn-gold">
+              <button type="button" disabled={pending} onClick={() => submit('approve')} className="btn btn-primary">
                 Approve & Publish
               </button>
-              <button type="button" disabled={pending} onClick={() => submit('save')} className="btn btn-dark">
+              <button type="button" disabled={pending} onClick={() => submit('save')} className="btn btn-primary">
                 Save Edits
               </button>
-              <button type="button" disabled={pending} onClick={() => submit('reject')} className="btn btn-outline !border-red-300 !text-red-800">
+              <button type="button" disabled={pending} onClick={() => submit('reject')} className="btn btn-secondary !border-red-300 !text-red-800">
                 Reject with Note
               </button>
               {listing && listing.moderation_status !== 'archived' && (
-                <button type="button" disabled={pending} onClick={() => submit('archive')} className="btn btn-outline">
+                <button type="button" disabled={pending} onClick={() => submit('archive')} className="btn btn-secondary">
                   Archive
                 </button>
               )}
             </>
           ) : (
-            <button type="button" disabled={pending} onClick={() => submit('save')} className="btn btn-dark">
+            <button type="button" disabled={pending} onClick={() => submit('save')} className="btn btn-primary">
               {listing ? 'Save & resubmit for review' : 'Submit for review'}
             </button>
           )}
-          <button type="button" onClick={onClose} className="btn btn-outline ms-auto">
+          <button type="button" onClick={onClose} className="btn btn-secondary ms-auto">
             Cancel
           </button>
-          {pending && <span className="text-sm text-stone">Saving…</span>}
+          {pending && <span className="text-sm text-slate">Saving…</span>}
         </div>
       </div>
     </Modal>

@@ -52,12 +52,12 @@ export function SponsorBanner({ sponsor, placement }: { sponsor: Sponsor; placem
   const href = `/api/sponsor/click?s=${encodeURIComponent(sponsor.slug)}&v=${encodeURIComponent(placement)}`;
 
   return (
-    <aside ref={ref} aria-label={`Sponsored: ${sponsor.name}`} className="grid overflow-hidden bg-obsidian text-white md:grid-cols-[1.1fr_1fr]">
+    <aside ref={ref} aria-label={`Sponsored: ${sponsor.name}`} className="theme-night grid overflow-hidden bg-night text-white md:grid-cols-[1.1fr_1fr]">
       <div className="flex flex-col justify-center p-8 md:p-12">
-        <p className="eyebrow eyebrow-light">Sponsored · {sponsor.name}</p>
+        <p className="eyebrow">Sponsored · {sponsor.name}</p>
         <h2 className="mt-4 font-serif text-3xl leading-tight md:text-[2.5rem]">{sponsor.headline}</h2>
         {sponsor.body && <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-white/70">{sponsor.body}</p>}
-        <a href={href} rel="sponsored" className="btn btn-gold mt-7 self-start">
+        <a href={href} rel="sponsored" className="btn btn-primary mt-7 self-start">
           {sponsor.cta_label}
           <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
         </a>
@@ -68,7 +68,7 @@ export function SponsorBanner({ sponsor, placement }: { sponsor: Sponsor; placem
         ) : (
           <div className="hero-poster hero-lines absolute inset-0" />
         )}
-        <div className="absolute inset-0 bg-gradient-to-r from-obsidian via-obsidian/20 to-transparent rtl:bg-gradient-to-l" />
+        <div className="absolute inset-0 bg-gradient-to-r from-night via-night/20 to-transparent rtl:bg-gradient-to-l" />
       </div>
     </aside>
   );

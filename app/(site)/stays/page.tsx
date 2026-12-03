@@ -53,9 +53,9 @@ const STEPS = [
 export default function StaysPage() {
   return (
     <>
-      <section className="bg-obsidian text-white">
+      <section className="theme-night bg-night text-white">
         <div className="container-rl py-20 md:py-28">
-          <p className="eyebrow eyebrow-light">Stays</p>
+          <p className="eyebrow">Stays</p>
           <h1 className="display mt-5 max-w-4xl text-5xl md:text-7xl">{TITLE}</h1>
           <p className="mt-7 max-w-2xl text-base leading-relaxed text-white/75 md:text-lg">
             Tell us about the villa, chalet or cottage stay you have in mind. We pass your enquiry to an operator who can offer it, and the operator replies
@@ -66,38 +66,38 @@ export default function StaysPage() {
 
       <section className="container-rl grid gap-12 py-16 md:py-24 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-16">
         <div>
-          <div className="grid gap-px border border-sand bg-sand sm:grid-cols-3">
+          <div className="grid gap-px border border-line bg-line sm:grid-cols-3">
             {KINDS.map((kind) => (
-              <div key={kind.title} className="bg-white p-6">
-                <h2 className="font-serif text-2xl leading-tight text-obsidian">{kind.title}</h2>
-                <p className="mt-3 text-sm leading-relaxed text-stone">{kind.text}</p>
+              <div key={kind.title} className="bg-surface p-6">
+                <h2 className="font-serif text-2xl leading-tight text-ink">{kind.title}</h2>
+                <p className="mt-3 text-sm leading-relaxed text-slate">{kind.text}</p>
               </div>
             ))}
           </div>
 
-          <h2 className="mt-12 font-serif text-3xl text-obsidian">How a stay enquiry works</h2>
-          <ol className="mt-5 grid max-w-2xl gap-3 text-[15px] leading-relaxed text-charcoal">
-            {STEPS.map((step, index) => (
+          <h2 className="mt-12 font-serif text-3xl text-ink">How a stay enquiry works</h2>
+          <ol className="mt-5 grid max-w-2xl gap-3 text-[15px] leading-relaxed text-ink">
+            {STEPS.map((step) => (
               <li key={step} className="flex gap-3">
-                <span className="font-serif text-xl leading-6 text-gold-deep">{index + 1}.</span>
+                <span aria-hidden="true" className="mt-3 h-px w-5 shrink-0 bg-burgundy" />
                 <span>{step}</span>
               </li>
             ))}
           </ol>
-          <p className="mt-6 max-w-2xl text-sm leading-relaxed text-stone">
+          <p className="mt-6 max-w-2xl text-sm leading-relaxed text-slate">
             Each enquiry covers one property and one stay, and the accommodation only. Please arrange travel and anything else for your trip separately.
           </p>
 
-          <div role="note" className="mt-8 flex max-w-2xl items-start gap-3 border border-gold/50 bg-ivory p-5">
-            <Info aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-gold" />
-            <p className="text-sm font-medium leading-relaxed text-charcoal">{STAY_ENQUIRY_NOTICE}</p>
+          <div role="note" className="mt-8 flex max-w-2xl items-start gap-3 border border-burgundy/50 bg-mist p-5">
+            <Info aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-burgundy" />
+            <p className="text-sm font-medium leading-relaxed text-ink">{STAY_ENQUIRY_NOTICE}</p>
           </div>
         </div>
 
         <aside className="lg:sticky lg:top-28 lg:self-start">
-          <div className="border border-sand bg-white p-6 shadow-card md:p-8">
+          <div className="border border-line bg-surface p-6 shadow-card md:p-8">
             <p className="eyebrow">Stay enquiry</p>
-            <h2 className="mb-6 mt-2 font-serif text-3xl text-obsidian">Tell us about the stay</h2>
+            <h2 className="mb-6 mt-2 font-serif text-3xl text-ink">Tell us about the stay</h2>
             <LeadForm
               leadType="stay_enquiry"
               endpoint="/api/stays/enquiry"

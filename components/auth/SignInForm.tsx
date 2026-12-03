@@ -65,7 +65,7 @@ export function SignInForm({ nextPath }: { nextPath: string }) {
 
   if (!supabase) {
     return (
-      <p role="status" className="border border-gold/50 bg-ivory p-5 text-sm leading-relaxed text-charcoal">
+      <p role="status" className="border border-burgundy/50 bg-mist p-5 text-sm leading-relaxed text-ink">
         Accounts switch on once the Supabase keys are added. See <strong className="font-semibold">DEPLOYMENT_GUIDE.md</strong>, step 2.
       </p>
     );
@@ -79,7 +79,7 @@ export function SignInForm({ nextPath }: { nextPath: string }) {
 
   return (
     <div>
-      <div role="tablist" aria-label="Sign-in options" className="mb-6 flex border-b border-sand">
+      <div role="tablist" aria-label="Sign-in options" className="mb-6 flex border-b border-line">
         {tabs.map(([id, label]) => (
           <button
             key={id}
@@ -90,7 +90,7 @@ export function SignInForm({ nextPath }: { nextPath: string }) {
               setMode(id);
               setNotice(null);
             }}
-            className={`flex-1 border-b-2 px-2 py-3 text-[11px] font-semibold uppercase tracking-[0.14em] ${mode === id ? 'border-gold text-obsidian' : 'border-transparent text-stone hover:text-obsidian'}`}
+            className={`flex-1 border-b-2 px-2 py-3 text-[11px] font-semibold uppercase tracking-[0.14em] ${mode === id ? 'border-burgundy text-ink' : 'border-transparent text-slate hover:text-ink'}`}
           >
             {label}
           </button>
@@ -128,7 +128,7 @@ export function SignInForm({ nextPath }: { nextPath: string }) {
               onChange={(event) => setPassword(event.target.value)}
               className="input"
             />
-            {mode === 'register' && <p className="mt-1.5 text-xs text-stone">At least 10 characters.</p>}
+            {mode === 'register' && <p className="mt-1.5 text-xs text-slate">At least 10 characters.</p>}
           </div>
         )}
         {notice && (
@@ -136,7 +136,7 @@ export function SignInForm({ nextPath }: { nextPath: string }) {
             {notice.text}
           </p>
         )}
-        <button type="submit" disabled={busy} className="btn btn-dark w-full">
+        <button type="submit" disabled={busy} className="btn btn-primary w-full">
           {busy ? 'One moment…' : mode === 'sign-in' ? 'Sign in' : mode === 'register' ? 'Create account' : 'Send sign-in link'}
         </button>
       </form>

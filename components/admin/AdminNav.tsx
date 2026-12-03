@@ -29,12 +29,12 @@ export function AdminNav({ counts }: { counts: Record<string, number> }) {
             href={href}
             aria-current={active ? 'page' : undefined}
             className={`flex shrink-0 items-center gap-3 px-4 py-3 text-sm transition-colors ${
-              active ? 'bg-white/10 text-gold' : 'text-white/70 hover:bg-white/5 hover:text-white'
+              active ? 'bg-white/10 text-burgundy' : 'text-white/70 hover:bg-white/5 hover:text-white'
             }`}
           >
             <Icon aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />
             <span className="flex-1 whitespace-nowrap">{label}</span>
-            {count > 0 && <span className="bg-gold px-1.5 py-0.5 text-[10px] font-bold leading-none text-obsidian">{count}</span>}
+            {count > 0 && <span className="bg-burgundy px-1.5 py-0.5 text-[10px] font-bold leading-none text-canvas">{count}</span>}
           </Link>
         );
       })}

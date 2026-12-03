@@ -45,9 +45,9 @@ export function FiltersBar({ basePath, initial }: { basePath: string; initial: F
   };
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-3 border border-sand bg-white p-3 md:grid-cols-[1.6fr_1fr_1fr_1fr_auto]">
+    <form onSubmit={onSubmit} className="grid gap-3 border border-line bg-surface p-3 md:grid-cols-[1.6fr_1fr_1fr_1fr_auto]">
       <div className="relative">
-        <Search aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone" />
+        <Search aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate" />
         <input
           type="search"
           aria-label={t('bar.keyword')}
@@ -79,7 +79,7 @@ export function FiltersBar({ basePath, initial }: { basePath: string; initial: F
         <option value="price_desc">Price: high to low</option>
         <option value="price_asc">Price: low to high</option>
       </select>
-      <button type="submit" className="btn btn-dark">
+      <button type="submit" className="btn btn-primary">
         {t('bar.search')}
       </button>
     </form>

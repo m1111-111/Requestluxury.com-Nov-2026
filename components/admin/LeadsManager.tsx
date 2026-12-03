@@ -19,7 +19,7 @@ const TABS: Array<{ id: StatusTab; label: string }> = [
   { id: 'all', label: 'All' },
 ];
 
-const STATUS_CHIP: Record<Lead['admin_status'], string> = { new: 'chip-gold', forwarded_to_dealer: 'chip-dark', closed_won: 'chip-green', archived: '' };
+const STATUS_CHIP: Record<Lead['admin_status'], string> = { new: 'chip-burgundy', forwarded_to_dealer: 'chip-ink', closed_won: 'chip-green', archived: '' };
 
 interface DealerOption {
   id: string;
@@ -73,11 +73,11 @@ export function LeadsManager({ leads, deals, dealers }: { leads: Lead[]; deals: 
     <div className="space-y-6">
       <div>
         <p className="eyebrow">12-month protection & referral tracker</p>
-        <h1 className="mt-2 font-serif text-4xl text-obsidian md:text-5xl">Leads</h1>
+        <h1 className="mt-2 font-serif text-4xl text-ink md:text-5xl">Leads</h1>
       </div>
       <NoticeBar notice={notice} onDismiss={() => setNotice(null)} />
 
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-sand">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line">
         <div role="tablist" aria-label="Lead status" className="flex overflow-x-auto scrollbar-none">
           {TABS.map((item) => (
             <button
@@ -86,9 +86,9 @@ export function LeadsManager({ leads, deals, dealers }: { leads: Lead[]; deals: 
               type="button"
               aria-selected={tab === item.id}
               onClick={() => setTab(item.id)}
-              className={`shrink-0 border-b-2 px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.14em] ${tab === item.id ? 'border-gold text-obsidian' : 'border-transparent text-stone hover:text-obsidian'}`}
+              className={`shrink-0 border-b-2 px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.14em] ${tab === item.id ? 'border-burgundy text-ink' : 'border-transparent text-slate hover:text-ink'}`}
             >
-              {item.label} <span className="ms-1 text-stone">{counts[item.id] ?? 0}</span>
+              {item.label} <span className="ms-1 text-slate">{counts[item.id] ?? 0}</span>
             </button>
           ))}
         </div>
@@ -103,39 +103,39 @@ export function LeadsManager({ leads, deals, dealers }: { leads: Lead[]; deals: 
       </div>
 
       {visible.length === 0 ? (
-        <p className="border border-dashed border-sand bg-white px-6 py-14 text-center text-sm text-stone">No leads match this view.</p>
+        <p className="border border-dashed border-line bg-white px-6 py-14 text-center text-sm text-slate">No leads match this view.</p>
       ) : (
         <div className="grid gap-4">
           {visible.map((lead) => {
             const selected = choice[lead.id] ?? lead.dealer_id ?? '';
             const details = Object.entries(lead.metadata ?? {}).filter(([key, value]) => value !== '' && !['source', 'user_id'].includes(key));
             return (
-              <article key={lead.id} className="border border-sand bg-white">
+              <article key={lead.id} className="border border-line bg-white">
                 <div className="grid gap-5 p-5 lg:grid-cols-[1.2fr_1.5fr]">
                   <div>
                     <p className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-sm font-semibold text-obsidian">{lead.lead_reference_code}</span>
+                      <span className="font-mono text-sm font-semibold text-ink">{lead.lead_reference_code}</span>
                       <span className={`chip ${STATUS_CHIP[lead.admin_status]}`}>{lead.admin_status.replace(/_/g, ' ')}</span>
                       <span className="chip">{LEAD_TYPE_LABELS[lead.lead_type]}</span>
                     </p>
-                    <p className="mt-3 font-serif text-2xl leading-tight text-obsidian">{lead.buyer_name}</p>
+                    <p className="mt-3 font-serif text-2xl leading-tight text-ink">{lead.buyer_name}</p>
                     <p className="mt-1 text-sm">
-                      <a href={`mailto:${lead.buyer_email}`} className="text-gold-deep underline underline-offset-2">
+                      <a href={`mailto:${lead.buyer_email}`} className="text-burgundy underline underline-offset-2">
                         {lead.buyer_email}
                       </a>
                       {lead.buyer_phone ? ` · ${lead.buyer_phone}` : ''}
                     </p>
-                    <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs text-stone">
+                    <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs text-slate">
                       <dt>Received</dt>
-                      <dd className="text-charcoal">{formatDate(lead.created_at, true)}</dd>
+                      <dd className="text-ink">{formatDate(lead.created_at, true)}</dd>
                       <dt>Protected until</dt>
-                      <dd className="text-charcoal">{formatDate(lead.protection_expires_at)}</dd>
+                      <dd className="text-ink">{formatDate(lead.protection_expires_at)}</dd>
                       <dt>Lead fee tier</dt>
-                      <dd className="text-charcoal">{Number(lead.lead_fee_tier_gbp) > 0 ? `£${Number(lead.lead_fee_tier_gbp)}` : 'Not applicable'}</dd>
+                      <dd className="text-ink">{Number(lead.lead_fee_tier_gbp) > 0 ? `£${Number(lead.lead_fee_tier_gbp)}` : 'Not applicable'}</dd>
                       {lead.dealer_id && (
                         <>
                           <dt>Partner</dt>
-                          <dd className="text-charcoal">
+                          <dd className="text-ink">
                             {dealerNames.get(lead.dealer_id) ?? 'Unknown dealer'}
                             {lead.forwarded_at ? ` · forwarded ${formatDate(lead.forwarded_at)}` : ''}
                           </dd>
@@ -147,7 +147,7 @@ export function LeadsManager({ leads, deals, dealers }: { leads: Lead[]; deals: 
                     {lead.listing ? (
                       <p className="text-sm">
                         <span className="label !mb-1">Asset</span>
-                        <a href={`/listing/${lead.listing.slug}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-obsidian underline underline-offset-2 hover:text-gold-deep">
+                        <a href={`/listing/${lead.listing.slug}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-2 hover:text-burgundy">
                           {lead.listing.title}
                         </a>
                         {lead.listing.public_price_usd ? ` · $${formatNumber(lead.listing.public_price_usd)}` : ''}
@@ -155,7 +155,7 @@ export function LeadsManager({ leads, deals, dealers }: { leads: Lead[]; deals: 
                     ) : (
                       <p className="label !mb-1">No listing attached</p>
                     )}
-                    {lead.message && <p className="mt-3 whitespace-pre-line break-words border-s-2 border-sand ps-4 text-sm leading-relaxed text-charcoal">{lead.message}</p>}
+                    {lead.message && <p className="mt-3 whitespace-pre-line break-words border-s-2 border-line ps-4 text-sm leading-relaxed text-ink">{lead.message}</p>}
                     {details.length > 0 && (
                       <ul className="mt-3 flex flex-wrap gap-1.5">
                         {details.map(([key, value]) => (
@@ -168,7 +168,7 @@ export function LeadsManager({ leads, deals, dealers }: { leads: Lead[]; deals: 
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 border-t border-sand bg-ivory px-5 py-3">
+                <div className="flex flex-wrap items-center gap-2 border-t border-line bg-mist px-5 py-3">
                   <label className="sr-only" htmlFor={`dealer-${lead.id}`}>
                     Partner dealer
                   </label>
@@ -180,19 +180,19 @@ export function LeadsManager({ leads, deals, dealers }: { leads: Lead[]; deals: 
                       </option>
                     ))}
                   </select>
-                  <button type="button" disabled={pending || !selected} onClick={() => run(() => forwardLead(lead.id, selected))} className="btn btn-dark btn-sm">
+                  <button type="button" disabled={pending || !selected} onClick={() => run(() => forwardLead(lead.id, selected))} className="btn btn-primary btn-sm">
                     <Send aria-hidden="true" className="h-3.5 w-3.5" />
                     {lead.admin_status === 'forwarded_to_dealer' ? 'Resend certificate' : 'Forward to Partner Dealer & Send 12-Month Registration Certificate'}
                   </button>
-                  <button type="button" disabled={pending} onClick={() => openConvert(lead)} className="btn btn-gold btn-sm">
+                  <button type="button" disabled={pending} onClick={() => openConvert(lead)} className="btn btn-primary btn-sm">
                     Convert to referral deal
                   </button>
                   {lead.admin_status !== 'archived' ? (
-                    <button type="button" disabled={pending} onClick={() => run(() => setLeadStatus(lead.id, 'archived'))} className="btn btn-outline btn-sm ms-auto">
+                    <button type="button" disabled={pending} onClick={() => run(() => setLeadStatus(lead.id, 'archived'))} className="btn btn-secondary btn-sm ms-auto">
                       Archive
                     </button>
                   ) : (
-                    <button type="button" disabled={pending} onClick={() => run(() => setLeadStatus(lead.id, 'new'))} className="btn btn-outline btn-sm ms-auto">
+                    <button type="button" disabled={pending} onClick={() => run(() => setLeadStatus(lead.id, 'new'))} className="btn btn-secondary btn-sm ms-auto">
                       Restore
                     </button>
                   )}
@@ -203,10 +203,10 @@ export function LeadsManager({ leads, deals, dealers }: { leads: Lead[]; deals: 
         </div>
       )}
 
-      <section id="deals" className="scroll-mt-8 border border-sand bg-white">
-        <h2 className="border-b border-sand px-5 py-4 font-serif text-2xl text-obsidian">Referral deals</h2>
+      <section id="deals" className="scroll-mt-8 border border-line bg-white">
+        <h2 className="border-b border-line px-5 py-4 font-serif text-2xl text-ink">Referral deals</h2>
         {deals.length === 0 ? (
-          <p className="px-5 py-8 text-sm text-stone">No deals yet. Convert a closed lead to record the commission share or lead fee due.</p>
+          <p className="px-5 py-8 text-sm text-slate">No deals yet. Convert a closed lead to record the commission share or lead fee due.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="table-rl">
@@ -231,7 +231,7 @@ export function LeadsManager({ leads, deals, dealers }: { leads: Lead[]; deals: 
                     <td className="whitespace-nowrap font-semibold">
                       {deal.deal_type === 'commission_share' ? `$${formatNumber(Number(deal.referral_payout_usd))}` : `£${formatNumber(Number(deal.lead_fee_gbp))}`}
                     </td>
-                    <td className="whitespace-nowrap text-stone">{formatDate(deal.closed_at)}</td>
+                    <td className="whitespace-nowrap text-slate">{formatDate(deal.closed_at)}</td>
                     <td>
                       <select
                         aria-label="Deal status"
@@ -269,10 +269,10 @@ export function LeadsManager({ leads, deals, dealers }: { leads: Lead[]; deals: 
                 role="radio"
                 aria-checked={dealType === value}
                 onClick={() => setDealType(value)}
-                className={`border p-4 text-start ${dealType === value ? 'border-gold bg-ivory' : 'border-sand bg-white'}`}
+                className={`border p-4 text-start ${dealType === value ? 'border-burgundy bg-mist' : 'border-line bg-white'}`}
               >
-                <span className="block text-sm font-semibold text-obsidian">{label}</span>
-                <span className="mt-1 block text-xs text-stone">{hint}</span>
+                <span className="block text-sm font-semibold text-ink">{label}</span>
+                <span className="mt-1 block text-xs text-slate">{hint}</span>
               </button>
             ))}
           </div>
@@ -296,14 +296,14 @@ export function LeadsManager({ leads, deals, dealers }: { leads: Lead[]; deals: 
                 </label>
                 <input id="deal-share" type="number" min={FEES.referralShareMin * 100} max={FEES.referralShareMax * 100} step="1" required value={share} onChange={(event) => setShare(event.target.value)} className="input" />
               </div>
-              <p className="border border-gold/40 bg-ivory p-4 text-sm sm:col-span-2">
-                Due to RequestLuxury: <strong className="font-serif text-2xl text-obsidian">${formatNumber(Math.round(payout * 100) / 100)}</strong>
+              <p className="border border-burgundy/40 bg-mist p-4 text-sm sm:col-span-2">
+                Due to RequestLuxury: <strong className="font-serif text-2xl text-ink">${formatNumber(Math.round(payout * 100) / 100)}</strong>
               </p>
             </div>
           ) : (
-            <p className="border border-gold/40 bg-ivory p-4 text-sm">
-              Lead fee due: <strong className="font-serif text-2xl text-obsidian">£{tierFee}</strong>
-              <span className="mt-1 block text-xs text-stone">Under $1M: £25 · $1M to $3M: £75 · over $3M: £150</span>
+            <p className="border border-burgundy/40 bg-mist p-4 text-sm">
+              Lead fee due: <strong className="font-serif text-2xl text-ink">£{tierFee}</strong>
+              <span className="mt-1 block text-xs text-slate">Under $1M: £25 · $1M to $3M: £75 · over $3M: £150</span>
             </p>
           )}
           <div>
@@ -312,7 +312,7 @@ export function LeadsManager({ leads, deals, dealers }: { leads: Lead[]; deals: 
             </label>
             <textarea id="deal-notes" name="notes" maxLength={2000} className="input !min-h-20" />
           </div>
-          <button type="submit" disabled={pending} className="btn btn-dark">
+          <button type="submit" disabled={pending} className="btn btn-primary">
             {pending ? 'Saving…' : 'Record referral deal'}
           </button>
         </form>

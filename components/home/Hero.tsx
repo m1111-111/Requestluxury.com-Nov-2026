@@ -8,14 +8,14 @@ const POSTER = 'https://images.unsplash.com/photo-1757356657991-c3fd6e2e812e?aut
 /**
  * Hero with the brand film as a muted background loop. The loop plays as soon as
  * /public/videos/requestluxury-hero.mp4 exists; until then a still poster over the
- * obsidian gradient is shown.
+ * night gradient is shown.
  */
 export function Hero() {
   const heroVideo = process.env.NEXT_PUBLIC_HERO_VIDEO || '';
   const explainerVideo = process.env.NEXT_PUBLIC_EXPLAINER_VIDEO || '';
 
   return (
-    <section className="relative isolate overflow-hidden bg-obsidian text-white">
+    <section className="relative isolate overflow-hidden bg-night text-white">
       <div aria-hidden="true" className="hero-poster absolute inset-0 -z-30" />
       {heroVideo ? (
         <video
@@ -40,12 +40,12 @@ export function Hero() {
           className="absolute inset-0 -z-20 h-full w-full object-cover opacity-55"
         />
       )}
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-b from-obsidian/80 via-obsidian/45 to-obsidian" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-b from-night/80 via-night/45 to-night" />
       <div aria-hidden="true" className="hero-lines absolute inset-0 -z-10 opacity-60" />
 
       <div className="container-rl pb-12 pt-20 md:pt-28 lg:pt-36">
         <div className="max-w-4xl animate-fade-up">
-          <p className="eyebrow eyebrow-light">
+          <p className="eyebrow text-burgundy-glow">
             <T k="hero.eyebrow" />
           </p>
           <h1 className="display mt-6 text-[2.9rem] sm:text-6xl lg:text-[5.4rem]">

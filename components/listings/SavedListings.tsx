@@ -43,13 +43,13 @@ export function SavedListings() {
   }, [key, ready]);
 
   if (listings === null) {
-    return <p className="text-sm text-stone">Loading your shortlist…</p>;
+    return <p className="text-sm text-slate">Loading your shortlist…</p>;
   }
   if (unavailable) {
     return (
-      <div className="border border-dashed border-sand bg-white px-6 py-16 text-center">
-        <p className="font-serif text-2xl text-obsidian">Temporarily unavailable</p>
-        <p className="mx-auto mt-3 max-w-md text-sm text-stone">
+      <div className="border border-dashed border-line bg-surface px-6 py-16 text-center">
+        <p className="font-serif text-2xl text-ink">Temporarily unavailable</p>
+        <p className="mx-auto mt-3 max-w-md text-sm text-slate">
           Your shortlist could not be loaded just now. It is still saved on this device. Please try again in a few minutes.
         </p>
       </div>
@@ -57,10 +57,10 @@ export function SavedListings() {
   }
   if (listings.length === 0) {
     return (
-      <div className="border border-dashed border-sand bg-white px-6 py-16 text-center">
-        <p className="font-serif text-2xl text-obsidian">Nothing saved yet</p>
-        <p className="mx-auto mt-3 max-w-md text-sm text-stone">Tap the heart on any listing to keep it here. Your shortlist stays on this device.</p>
-        <Link href="/search" className="btn btn-dark mt-6">
+      <div className="border border-dashed border-line bg-surface px-6 py-16 text-center">
+        <p className="font-serif text-2xl text-ink">Nothing saved yet</p>
+        <p className="mx-auto mt-3 max-w-md text-sm text-slate">Tap the heart on any listing to keep it here. Your shortlist stays on this device.</p>
+        <Link href="/search" className="btn btn-primary mt-6">
           Browse the collection
         </Link>
       </div>

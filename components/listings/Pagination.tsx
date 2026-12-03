@@ -26,23 +26,23 @@ export function Pagination({
   return (
     <nav aria-label="Pagination" className="mt-12 flex items-center justify-center gap-4">
       {page > 1 ? (
-        <Link href={href(page - 1)} className="btn btn-outline btn-sm" rel="prev">
+        <Link href={href(page - 1)} className="btn btn-secondary btn-sm" rel="prev">
           <ChevronLeft aria-hidden="true" className="h-4 w-4" /> Previous
         </Link>
       ) : (
-        <span className="btn btn-outline btn-sm opacity-40">
+        <span className="btn btn-secondary btn-sm opacity-40">
           <ChevronLeft aria-hidden="true" className="h-4 w-4" /> Previous
         </span>
       )}
-      <span className="text-sm text-stone">
+      <span className="text-sm text-slate">
         Page {page} of {pages}
       </span>
       {page < pages ? (
-        <Link href={href(page + 1)} className="btn btn-outline btn-sm" rel="next">
+        <Link href={href(page + 1)} className="btn btn-secondary btn-sm" rel="next">
           Next <ChevronRight aria-hidden="true" className="h-4 w-4" />
         </Link>
       ) : (
-        <span className="btn btn-outline btn-sm opacity-40">
+        <span className="btn btn-secondary btn-sm opacity-40">
           Next <ChevronRight aria-hidden="true" className="h-4 w-4" />
         </span>
       )}

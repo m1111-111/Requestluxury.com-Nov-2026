@@ -29,7 +29,7 @@ export function bidStatusLabel(
     case 'lost':
       return { label: 'Not won', tone: 'neutral' };
     case 'void':
-      return { label: bid.is_showcase ? 'Showcase lot: no sale' : 'Lot withdrawn: no sale', tone: 'neutral' };
+      return { label: bid.is_showcase ? 'Demonstration lot: no sale' : 'Lot withdrawn: no sale', tone: 'neutral' };
     default:
       return { label: 'Not won', tone: 'neutral' };
   }

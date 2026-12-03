@@ -24,15 +24,15 @@ export default async function DealerPage({ searchParams }: { searchParams: Promi
         <div className="max-w-xl text-center">
           <p className="eyebrow">Dealer portal</p>
           <h1 className="display mt-4 text-4xl md:text-5xl">No dealer profile is linked to this account yet</h1>
-          <p className="mt-5 text-[15px] leading-relaxed text-stone">
+          <p className="mt-5 text-[15px] leading-relaxed text-slate">
             Apply as a Founding Partner while signed in and your portal opens here straight away. If you applied before creating this account, ask the concierge
             desk to link your application.
           </p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-            <Link href="/sell-with-us#apply" className="btn btn-dark">
+            <Link href="/sell-with-us#apply" className="btn btn-primary">
               Apply as a Founding Partner
             </Link>
-            <Link href="/contact" className="btn btn-outline">
+            <Link href="/contact" className="btn btn-secondary">
               Contact the concierge
             </Link>
           </div>

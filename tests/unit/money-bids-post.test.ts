@@ -42,11 +42,11 @@ describe('POST /api/bids', () => {
     expect(body.state).toEqual(state);
   });
 
-  it('passes the showcase refusal to the bidder unchanged with 422', async () => {
+  it('passes the showcase refusal to the bidder in the public "demonstration" wording with 422', async () => {
     insert.mockResolvedValue({ error: { code: '22023', message: 'Showcase lots are illustrative and do not accept bids' } });
     const response = await bid();
     expect(response.status).toBe(422);
-    expect(((await response.json()) as { error: string }).error).toBe('Showcase lots are illustrative and do not accept bids');
+    expect(((await response.json()) as { error: string }).error).toBe('Demonstration listings are illustrative and do not accept bids.');
   });
 
   it('passes the minimum-bid message through with 422', async () => {

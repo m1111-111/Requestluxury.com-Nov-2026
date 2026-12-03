@@ -130,22 +130,22 @@ export function AuctionBox({ listing, onSettle }: { listing: Listing; onSettle: 
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
-        <span className={`badge ${ended ? 'bg-sand text-stone' : 'bg-obsidian text-gold'}`}>
+        <span className={`badge ${ended ? 'bg-line text-slate' : 'bg-ink text-canvas'}`}>
           {!ended && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-500" />}
           {ended ? t('card.ended') : t('card.live_auction')}
         </span>
         {countdown && !ended && (
-          <span aria-live="off" className={`font-mono text-sm font-semibold tabular-nums ${closingSoon ? 'text-red-700' : 'text-obsidian'}`}>
+          <span aria-live="off" className={`font-mono text-sm font-semibold tabular-nums ${closingSoon ? 'text-red-700' : 'text-ink'}`}>
             {countdown.label}
           </span>
         )}
       </div>
 
-      <p className="mt-5 text-[11px] font-semibold uppercase tracking-[0.14em] text-stone">
+      <p className="mt-5 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate">
         {ended ? (bidCount > 0 ? 'Final bid' : 'No bids received') : bidCount > 0 ? t('card.current_bid') : t('card.starting_bid')}
       </p>
-      <p className="mt-1 font-serif text-[2.6rem] leading-none text-obsidian">{price(bidCount > 0 ? current : starting)}</p>
-      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone">
+      <p className="mt-1 font-serif text-[2.6rem] leading-none text-ink">{price(bidCount > 0 ? current : starting)}</p>
+      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate">
         <span>
           {bidCount} {t('card.bids')}
         </span>
@@ -161,22 +161,22 @@ export function AuctionBox({ listing, onSettle }: { listing: Listing; onSettle: 
       {closingSoon && <p className="mt-3 text-xs font-semibold text-red-700">Closing: a bid now extends the auction by two minutes.</p>}
 
       {!ended && showcase && (
-        <div className="mt-5 border-t border-sand pt-5">
-          <p className="text-sm leading-relaxed text-charcoal">Showcase lot: illustrative only, bidding is closed.</p>
+        <div className="mt-5 border-t border-line pt-5">
+          <p className="text-sm leading-relaxed text-ink">Demonstration Listing: this lot is illustrative only, and bidding is closed.</p>
         </div>
       )}
 
       {!ended && !showcase && (
-        <div className="mt-5 border-t border-sand pt-5">
+        <div className="mt-5 border-t border-line pt-5">
           {!signedIn ? (
-            <Link href={`/sign-in?next=${encodeURIComponent(`/listing/${listing.slug}`)}`} className="btn btn-dark w-full">
+            <Link href={`/sign-in?next=${encodeURIComponent(`/listing/${listing.slug}`)}`} className="btn btn-primary w-full">
               <Gavel aria-hidden="true" className="h-4 w-4" />
               Sign in to bid
             </Link>
           ) : state && !state.is_verified_buyer ? (
             <>
-              <p className="text-sm leading-relaxed text-charcoal">Bidding is reserved for verified buyers. Verification is free and usually completed the same day.</p>
-              <button type="button" disabled={busy || verificationRequested} onClick={requestVerification} className="btn btn-dark mt-4 w-full">
+              <p className="text-sm leading-relaxed text-ink">Bidding is reserved for verified buyers. Verification is free and usually completed the same day.</p>
+              <button type="button" disabled={busy || verificationRequested} onClick={requestVerification} className="btn btn-primary mt-4 w-full">
                 <ShieldCheck aria-hidden="true" className="h-4 w-4" />
                 {verificationRequested ? 'Verification requested' : 'Request bidder verification'}
               </button>
@@ -195,12 +195,12 @@ export function AuctionBox({ listing, onSettle }: { listing: Listing; onSettle: 
                   onChange={(event) => setAmount(event.target.value.replace(/[^\d.,]/g, ''))}
                   className="input"
                 />
-                <button type="submit" disabled={busy || bidValue < minimum} className="btn btn-dark shrink-0">
+                <button type="submit" disabled={busy || bidValue < minimum} className="btn btn-primary shrink-0">
                   <Gavel aria-hidden="true" className="h-4 w-4" />
                   {t('detail.bid')}
                 </button>
               </div>
-              <p className="mt-3 text-xs leading-relaxed text-stone">
+              <p className="mt-3 text-xs leading-relaxed text-slate">
                 A winning bid of {price(bidValue)} totals {price(bidValue * (1 + FEES.auctionPremiumRate))} with the {premiumPercent}% Winning Bidder Premium.
                 {state?.i_am_highest ? ' You are currently the highest bidder.' : ''}
               </p>
@@ -210,23 +210,23 @@ export function AuctionBox({ listing, onSettle }: { listing: Listing; onSettle: 
       )}
 
       {awaitingResult && (
-        <div className="mt-5 border-t border-sand pt-5">
-          <p className="text-sm leading-relaxed text-charcoal">This auction has ended. The result is being confirmed.</p>
+        <div className="mt-5 border-t border-line pt-5">
+          <p className="text-sm leading-relaxed text-ink">This auction has ended. The result is being confirmed.</p>
         </div>
       )}
 
       {wonAndDue && state && (
-        <div className="mt-5 border-t border-sand pt-5">
-          <p className="text-sm leading-relaxed text-charcoal">
+        <div className="mt-5 border-t border-line pt-5">
+          <p className="text-sm leading-relaxed text-ink">
             Congratulations, you won this lot. Total due {formatUsd(state.total_usd ?? 0)} (hammer price, {premiumPercent}% premium
             {(state.vat_usd ?? 0) > 0 ? ', VAT on the premium' : ''}).
             {state.payment_due_at ? ` Please pay by ${formatLondonDate(state.payment_due_at)}.` : ''}
           </p>
-          <button type="button" onClick={onSettle} className="btn btn-dark mt-4 w-full">
+          <button type="button" onClick={onSettle} className="btn btn-primary mt-4 w-full">
             Settle via Stripe
           </button>
           {state.invoice_number && (
-            <Link href={`/invoice/${encodeURIComponent(state.invoice_number)}`} className="btn btn-outline mt-2.5 w-full">
+            <Link href={`/invoice/${encodeURIComponent(state.invoice_number)}`} className="btn btn-secondary mt-2.5 w-full">
               View invoice
             </Link>
           )}
@@ -234,10 +234,10 @@ export function AuctionBox({ listing, onSettle }: { listing: Listing; onSettle: 
       )}
 
       {wonAndPaid && state && (
-        <div className="mt-5 border-t border-sand pt-5">
-          <p className="text-sm leading-relaxed text-charcoal">Congratulations, you won this lot. Your payment has been received.</p>
+        <div className="mt-5 border-t border-line pt-5">
+          <p className="text-sm leading-relaxed text-ink">Congratulations, you won this lot. Your payment has been received.</p>
           {state.invoice_number && (
-            <Link href={`/invoice/${encodeURIComponent(state.invoice_number)}`} className="btn btn-outline mt-4 w-full">
+            <Link href={`/invoice/${encodeURIComponent(state.invoice_number)}`} className="btn btn-secondary mt-4 w-full">
               View invoice
             </Link>
           )}
@@ -251,13 +251,13 @@ export function AuctionBox({ listing, onSettle }: { listing: Listing; onSettle: 
       )}
 
       {state && state.recent_bids.length > 0 && (
-        <div className="mt-5 border-t border-sand pt-4">
+        <div className="mt-5 border-t border-line pt-4">
           <p className="label">Bid history</p>
           <ul className="space-y-1.5 text-sm">
             {state.recent_bids.map((bid, index) => (
               <li key={`${bid.bidder_paddle}-${bid.bid_amount_usd}`} className="flex items-center justify-between gap-3">
-                <span className={index === 0 ? 'font-semibold text-obsidian' : 'text-stone'}>Paddle {bid.bidder_paddle}</span>
-                <span className={index === 0 ? 'font-semibold text-obsidian' : 'text-stone'}>{price(bid.bid_amount_usd)}</span>
+                <span className={index === 0 ? 'font-semibold text-ink' : 'text-slate'}>Paddle {bid.bidder_paddle}</span>
+                <span className={index === 0 ? 'font-semibold text-ink' : 'text-slate'}>{price(bid.bid_amount_usd)}</span>
               </li>
             ))}
           </ul>

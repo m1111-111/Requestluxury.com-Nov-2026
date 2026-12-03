@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { useCallback, useRef, useState } from 'react';
-import { BadgeCheck, ChevronLeft, ChevronRight, Gavel, Heart, MapPin, Sparkles } from 'lucide-react';
+import { BadgeCheck, ChevronLeft, ChevronRight, Gavel, Heart, MapPin } from 'lucide-react';
 import { usePreferences } from '@/components/providers/PreferencesProvider';
+import { DemoBadge } from '@/components/ui/DemoBadge';
 import { Price } from '@/components/ui/Price';
 import { useNow } from '@/components/ui/useNow';
 import { getVertical } from '@/lib/constants';
@@ -46,8 +47,8 @@ export function ListingCard({ listing, eager = false }: { listing: Listing; eage
   }, []);
 
   return (
-    <article className="group/card flex h-full flex-col bg-white shadow-card transition-shadow duration-500 hover:shadow-float">
-      <div className="relative aspect-[4/3] overflow-hidden bg-graphite">
+    <article className="group/card flex h-full flex-col bg-surface shadow-card transition-shadow duration-500 hover:shadow-float">
+      <div className="relative aspect-[4/3] overflow-hidden bg-night-raised">
         {images.length > 0 ? (
           <div
             ref={scroller}
@@ -58,7 +59,7 @@ export function ListingCard({ listing, eager = false }: { listing: Listing; eage
             {images.map((src, slide) => (
               <Link key={src} href={href} tabIndex={slide === 0 ? 0 : -1} aria-label={listing.title} className="relative h-full w-full shrink-0 snap-center">
                 {failed.includes(slide) ? (
-                  <span className="hero-poster flex h-full w-full items-center justify-center font-serif text-xl tracking-[0.2em] text-gold/70">
+                  <span className="hero-poster flex h-full w-full items-center justify-center font-serif text-xl tracking-[0.2em] text-white/70">
                     {vertical?.label.toUpperCase()}
                   </span>
                 ) : (
@@ -77,7 +78,7 @@ export function ListingCard({ listing, eager = false }: { listing: Listing; eage
             ))}
           </div>
         ) : (
-          <Link href={href} className="hero-poster flex h-full w-full items-center justify-center font-serif text-xl tracking-[0.2em] text-gold/70">
+          <Link href={href} className="hero-poster flex h-full w-full items-center justify-center font-serif text-xl tracking-[0.2em] text-white/70">
             {vertical?.label.toUpperCase()}
           </Link>
         )}
@@ -94,16 +95,11 @@ export function ListingCard({ listing, eager = false }: { listing: Listing; eage
           {listing.is_auction && countdown?.ended && <span className="badge glass">{t('card.ended')}</span>}
           {verified && (
             <span className="badge glass">
-              <BadgeCheck aria-hidden="true" className="h-3 w-3 text-gold" />
+              <BadgeCheck aria-hidden="true" className="h-3 w-3 text-white" />
               {t('card.verified')}
             </span>
           )}
-          {listing.is_showcase && (
-            <span className="badge glass">
-              <Sparkles aria-hidden="true" className="h-3 w-3 text-gold" />
-              {t('card.showcase')}
-            </span>
-          )}
+          {listing.is_showcase && <DemoBadge tone="on-image" />}
           {listing.quality_score >= 80 && (
             <span className="badge glass">
               {t('card.quality')} {listing.quality_score}/100
@@ -116,9 +112,9 @@ export function ListingCard({ listing, eager = false }: { listing: Listing; eage
           aria-pressed={saved}
           aria-label={saved ? t('card.saved') : t('card.save')}
           onClick={() => toggle(listing.id)}
-          className="glass absolute end-3 top-3 flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:border-gold"
+          className="glass absolute end-3 top-3 flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:border-white"
         >
-          <Heart aria-hidden="true" className={`h-4 w-4 ${saved ? 'fill-gold text-gold' : 'text-white'}`} />
+          <Heart aria-hidden="true" className={`h-4 w-4 ${saved ? 'fill-white text-white' : 'text-white'}`} />
         </button>
 
         {images.length > 1 && (
@@ -149,40 +145,40 @@ export function ListingCard({ listing, eager = false }: { listing: Listing; eage
       </div>
 
       <div className="flex flex-1 flex-col p-5">
-        <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-stone">
-          <MapPin aria-hidden="true" className="h-3 w-3 text-gold-deep" />
+        <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate">
+          <MapPin aria-hidden="true" className="h-3 w-3 text-burgundy" />
           {listing.city}, {listing.country}
         </p>
-        <h3 className="mt-2 font-serif text-[1.5rem] leading-[1.15] text-obsidian">
-          <Link href={href} className="transition-colors hover:text-gold-deep">
+        <h3 className="mt-2 font-serif text-[1.5rem] leading-[1.15] text-ink">
+          <Link href={href} className="transition-colors hover:text-burgundy">
             {listing.title}
           </Link>
         </h3>
-        {facts && <p className="mt-2 text-[13px] text-stone">{facts}</p>}
+        {facts && <p className="mt-2 text-[13px] text-slate">{facts}</p>}
 
-        <div className="mt-auto flex items-end justify-between gap-3 border-t border-sand pt-4">
+        <div className="mt-auto flex items-end justify-between gap-3 border-t border-line pt-4">
           <div className="mt-4">
             {listing.is_auction ? (
               <>
-                <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-stone">
+                <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate">
                   <Gavel aria-hidden="true" className="h-3 w-3" />
                   {listing.bid_count > 0 ? t('card.current_bid') : t('card.starting_bid')}
                 </p>
                 <Price
                   usd={listing.bid_count > 0 ? listing.current_highest_bid_usd : listing.starting_bid_usd}
-                  className="mt-1 block text-lg font-semibold text-obsidian"
+                  className="mt-1 block text-lg font-semibold text-ink"
                 />
               </>
             ) : (
-              <Price usd={listing.public_price_usd} className="block text-lg font-semibold text-obsidian" />
+              <Price usd={listing.public_price_usd} className="block text-lg font-semibold text-ink" />
             )}
           </div>
           {listing.is_auction ? (
             <span className="chip">{listing.bid_count} {t('card.bids')}</span>
           ) : listing.sale_mode === 'direct_buy' ? (
-            <span className="chip chip-gold">{t('card.buy_now')}</span>
+            <span className="chip chip-burgundy">{t('card.buy_now')}</span>
           ) : listing.sale_mode === 'hold_deposit' ? (
-            <span className="chip chip-gold">{t('card.deposit')}</span>
+            <span className="chip chip-burgundy">{t('card.deposit')}</span>
           ) : null}
         </div>
       </div>

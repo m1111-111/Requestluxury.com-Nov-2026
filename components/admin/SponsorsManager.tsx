@@ -59,35 +59,35 @@ export function SponsorsManager({ sponsors, stats, siteUrl }: { sponsors: Manage
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow">ROI-tracked banners</p>
-          <h1 className="mt-2 font-serif text-4xl text-obsidian md:text-5xl">Sponsors</h1>
+          <h1 className="mt-2 font-serif text-4xl text-ink md:text-5xl">Sponsors</h1>
         </div>
-        <button type="button" onClick={() => setEditing(blank())} className="btn btn-dark">
+        <button type="button" onClick={() => setEditing(blank())} className="btn btn-primary">
           <Plus aria-hidden="true" className="h-4 w-4" /> New sponsor
         </button>
       </div>
       <NoticeBar notice={notice} onDismiss={() => setNotice(null)} />
 
       {sponsors.length === 0 ? (
-        <p className="border border-dashed border-sand bg-white px-6 py-14 text-center text-sm text-stone">No sponsors yet. Create a banner to start tracking impressions and clicks.</p>
+        <p className="border border-dashed border-line bg-white px-6 py-14 text-center text-sm text-slate">No sponsors yet. Create a banner to start tracking impressions and clicks.</p>
       ) : (
         <div className="grid gap-4">
           {sponsors.map((sponsor) => {
             const count = stats[sponsor.id] ?? { impressions: 0, clicks: 0 };
             const ctr = count.impressions > 0 ? `${((count.clicks / count.impressions) * 100).toFixed(2)}%` : '0.00%';
             return (
-              <article key={sponsor.id} className="grid border border-sand bg-white md:grid-cols-[200px_1fr]">
-                <div className="min-h-32 bg-obsidian">
+              <article key={sponsor.id} className="grid border border-line bg-white md:grid-cols-[200px_1fr]">
+                <div className="min-h-32 bg-night">
                   {sponsor.image_url && <img src={imageUrl(sponsor.image_url, 400, 60)} alt="" loading="lazy" className="h-full w-full object-cover opacity-90" />}
                 </div>
                 <div className="p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h2 className="flex flex-wrap items-center gap-2 font-serif text-2xl text-obsidian">
+                      <h2 className="flex flex-wrap items-center gap-2 font-serif text-2xl text-ink">
                         {sponsor.name}
                         <span className={`chip ${sponsor.is_active ? 'chip-green' : ''}`}>{sponsor.is_active ? 'Live' : 'Paused'}</span>
                       </h2>
-                      <p className="mt-1 text-sm text-charcoal">“{sponsor.headline}”</p>
-                      <p className="mt-1 text-xs text-stone">
+                      <p className="mt-1 text-sm text-ink">“{sponsor.headline}”</p>
+                      <p className="mt-1 text-xs text-slate">
                         Shown on: {sponsor.verticals.length > 0 ? sponsor.verticals.join(', ') : 'all placements'} · Links to {sponsor.target_url}
                         {Number(sponsor.monthly_fee_gbp) > 0 ? ` · £${formatNumber(Number(sponsor.monthly_fee_gbp))} / month` : ''}
                       </p>
@@ -99,20 +99,20 @@ export function SponsorsManager({ sponsors, stats, siteUrl }: { sponsors: Manage
                         ['CTR', ctr],
                       ].map(([label, value]) => (
                         <div key={label}>
-                          <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-stone">{label}</dt>
-                          <dd className="font-serif text-2xl text-obsidian">{value}</dd>
+                          <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate">{label}</dt>
+                          <dd className="font-serif text-2xl text-ink">{value}</dd>
                         </div>
                       ))}
                     </dl>
                   </div>
-                  <div className="mt-4 flex flex-wrap gap-2 border-t border-sand pt-4">
-                    <button type="button" onClick={() => void copy(reportLink(sponsor))} className="btn btn-dark btn-sm">
+                  <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
+                    <button type="button" onClick={() => void copy(reportLink(sponsor))} className="btn btn-primary btn-sm">
                       <Copy aria-hidden="true" className="h-3.5 w-3.5" /> Copy private ROI report link
                     </button>
-                    <a href={reportLink(sponsor)} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
+                    <a href={reportLink(sponsor)} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm">
                       <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" /> Open report
                     </a>
-                    <button type="button" onClick={() => setEditing(fromSponsor(sponsor))} className="btn btn-outline btn-sm">
+                    <button type="button" onClick={() => setEditing(fromSponsor(sponsor))} className="btn btn-secondary btn-sm">
                       Edit banner
                     </button>
                     <button
@@ -121,7 +121,7 @@ export function SponsorsManager({ sponsors, stats, siteUrl }: { sponsors: Manage
                       onClick={() => {
                         if (window.confirm('Issue a new report link? The current link will stop working.')) run(() => rotateSponsorKey(sponsor.id));
                       }}
-                      className="btn btn-outline btn-sm"
+                      className="btn btn-secondary btn-sm"
                     >
                       New report link
                     </button>
@@ -131,7 +131,7 @@ export function SponsorsManager({ sponsors, stats, siteUrl }: { sponsors: Manage
                       onClick={() => {
                         if (window.confirm(`Delete ${sponsor.name} and all of its statistics?`)) run(() => deleteSponsor(sponsor.id));
                       }}
-                      className="btn btn-outline btn-sm ms-auto !border-red-300 !text-red-800"
+                      className="btn btn-secondary btn-sm ms-auto !border-red-300 !text-red-800"
                     >
                       Delete
                     </button>
@@ -201,7 +201,7 @@ export function SponsorsManager({ sponsors, stats, siteUrl }: { sponsors: Manage
                       type="checkbox"
                       checked={editing.verticals.includes(vertical.slug)}
                       onChange={(event) => set('verticals', event.target.checked ? [...editing.verticals, vertical.slug] : editing.verticals.filter((item) => item !== vertical.slug))}
-                      className="h-4 w-4 accent-[#8a6d2f]"
+                      className="h-4 w-4 accent-[#7a1230]"
                     />
                     {vertical.label}
                   </label>
@@ -222,11 +222,11 @@ export function SponsorsManager({ sponsors, stats, siteUrl }: { sponsors: Manage
                 <input id="sp-fee" inputMode="decimal" value={editing.monthly_fee_gbp} onChange={(event) => set('monthly_fee_gbp', event.target.value)} className="input" />
               </div>
               <label className="flex items-center gap-2 self-end pb-3 text-sm">
-                <input type="checkbox" checked={editing.is_active} onChange={(event) => set('is_active', event.target.checked)} className="h-4 w-4 accent-[#8a6d2f]" />
+                <input type="checkbox" checked={editing.is_active} onChange={(event) => set('is_active', event.target.checked)} className="h-4 w-4 accent-[#7a1230]" />
                 Banner is live
               </label>
             </div>
-            <button type="submit" disabled={pending} className="btn btn-dark">
+            <button type="submit" disabled={pending} className="btn btn-primary">
               {pending ? 'Saving…' : 'Save sponsor'}
             </button>
           </form>

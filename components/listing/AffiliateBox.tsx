@@ -34,22 +34,22 @@ export function AffiliateBox({ vertical }: { vertical: Vertical }) {
     vertical === 'residences' ? [fx, jet, insurance] : vertical === 'horology' || vertical === 'jewelry' ? [insurance, fx, jet] : [jet, fx, insurance];
 
   return (
-    <aside aria-label="Concierge services" className="border border-sand bg-ivory">
-      <p className="eyebrow border-b border-sand px-5 py-3.5">Concierge for this purchase</p>
+    <aside aria-label="Concierge services" className="border border-line bg-mist">
+      <p className="eyebrow border-b border-line px-5 py-3.5">Concierge for this purchase</p>
       <ul>
         {order.map(({ key, icon: Icon, title, text, href, external }) => {
           const content = (
             <>
-              <Icon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-gold-deep" strokeWidth={1.5} />
+              <Icon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-burgundy" strokeWidth={1.5} />
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-obsidian group-hover:text-gold-deep">{title}</span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-stone">{text}</span>
+                <span className="block text-sm font-semibold text-ink group-hover:text-burgundy">{title}</span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-slate">{text}</span>
               </span>
-              <ArrowUpRight aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-stone group-hover:text-gold-deep" />
+              <ArrowUpRight aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-slate group-hover:text-burgundy" />
             </>
           );
           return (
-            <li key={key} className="border-b border-sand last:border-b-0">
+            <li key={key} className="border-b border-line last:border-b-0">
               {external ? (
                 <a href={href} target="_blank" rel="sponsored noopener noreferrer" className="group flex gap-3.5 px-5 py-4">
                   {content}
@@ -63,7 +63,7 @@ export function AffiliateBox({ vertical }: { vertical: Vertical }) {
           );
         })}
       </ul>
-      <p className="border-t border-sand px-5 py-3 text-[11px] leading-relaxed text-stone">
+      <p className="border-t border-line px-5 py-3 text-[11px] leading-relaxed text-slate">
         Partner services. RequestLuxury may receive a referral fee, at no cost to you.
       </p>
     </aside>

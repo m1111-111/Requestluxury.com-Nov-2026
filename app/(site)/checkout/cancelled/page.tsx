@@ -15,14 +15,14 @@ export default async function CheckoutCancelledPage({ searchParams }: { searchPa
       <div className="max-w-xl text-center">
         <p className="eyebrow">No payment was taken</p>
         <h1 className="display mt-4 text-4xl md:text-5xl">Checkout was not completed</h1>
-        <p className="mt-6 text-[15px] leading-relaxed text-stone">
+        <p className="mt-6 text-[15px] leading-relaxed text-slate">
           Nothing has been charged. Your enquiry is still registered with our concierge, so you can return to pay when you are ready or ask us to arrange a bank transfer instead.
         </p>
         <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
-          <Link href={back} className="btn btn-dark">
+          <Link href={back} className="btn btn-primary">
             Go back
           </Link>
-          <Link href="/contact" className="btn btn-outline">
+          <Link href="/contact" className="btn btn-secondary">
             Speak to the concierge
           </Link>
         </div>

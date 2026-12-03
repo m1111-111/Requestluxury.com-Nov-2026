@@ -47,7 +47,7 @@ export default async function ConciergeServicePage({ params }: PageProps) {
         : null;
 
   const onward = partner ? (
-    <a href={partner.href} target="_blank" rel="sponsored noopener noreferrer" className="btn btn-gold w-full">
+    <a href={partner.href} target="_blank" rel="sponsored noopener noreferrer" className="btn btn-primary w-full">
       {partner.label}
       <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
     </a>
@@ -55,18 +55,18 @@ export default async function ConciergeServicePage({ params }: PageProps) {
 
   return (
     <>
-      <section className="relative isolate overflow-hidden bg-obsidian text-white">
+      <section className="theme-night relative isolate overflow-hidden bg-night text-white">
         <img src={imageUrl(service.image, 1800, 60)} alt="" fetchPriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-40" />
-        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-obsidian via-obsidian/65 to-obsidian/45" />
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-night via-night/65 to-night/45" />
         <div className="container-rl py-20 md:py-28">
           <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-white/60">
-            <Link href="/concierge" className="hover:text-gold">
+            <Link href="/concierge" className="hover:text-burgundy">
               Concierge
             </Link>
             <ChevronRight aria-hidden="true" className="h-3 w-3 rtl:rotate-180" />
             <span aria-current="page">{service.navLabel}</span>
           </nav>
-          <p className="eyebrow eyebrow-light mt-8">{service.eyebrow}</p>
+          <p className="eyebrow mt-8">{service.eyebrow}</p>
           <h1 className="display mt-4 max-w-4xl text-5xl md:text-7xl">{service.title}</h1>
           <p className="mt-6 max-w-2xl text-base leading-relaxed text-white/80 md:text-lg">{service.summary}</p>
         </div>
@@ -79,21 +79,21 @@ export default async function ConciergeServicePage({ params }: PageProps) {
               <p key={paragraph.slice(0, 40)}>{paragraph}</p>
             ))}
           </div>
-          <div className="mt-12 grid gap-px border border-sand bg-sand sm:grid-cols-3">
+          <div className="mt-12 grid gap-px border border-line bg-line sm:grid-cols-3">
             {service.highlights.map((highlight) => (
-              <div key={highlight.title} className="bg-white p-6">
-                <h2 className="font-serif text-2xl leading-tight text-obsidian">{highlight.title}</h2>
-                <p className="mt-3 text-sm leading-relaxed text-stone">{highlight.text}</p>
+              <div key={highlight.title} className="bg-surface p-6">
+                <h2 className="font-serif text-2xl leading-tight text-ink">{highlight.title}</h2>
+                <p className="mt-3 text-sm leading-relaxed text-slate">{highlight.text}</p>
               </div>
             ))}
           </div>
-          {service.disclosure && <p className="mt-8 max-w-2xl text-xs leading-relaxed text-stone">{service.disclosure}</p>}
+          {service.disclosure && <p className="mt-8 max-w-2xl text-xs leading-relaxed text-slate">{service.disclosure}</p>}
         </div>
 
         <aside className="lg:sticky lg:top-28 lg:self-start">
-          <div className="border border-sand bg-white p-6 shadow-card md:p-8">
+          <div className="border border-line bg-surface p-6 shadow-card md:p-8">
             <p className="eyebrow">Request this service</p>
-            <h2 className="mb-6 mt-2 font-serif text-3xl text-obsidian">Tell us what you need</h2>
+            <h2 className="mb-6 mt-2 font-serif text-3xl text-ink">Tell us what you need</h2>
             <LeadForm
               leadType={service.leadType}
               fields={service.fields}

@@ -11,6 +11,8 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const noStore = { 'Cache-Control': 'no-store' };
+/** Public wording for the trigger's "Showcase lots…" refusal (the column is still is_showcase). */
+const DEMONSTRATION_BID_REFUSAL = 'Demonstration listings are illustrative and do not accept bids.';
 
 /**
  * Live auction state. Signed-in bidders also receive their paddle and standing. A lot that has
@@ -85,10 +87,11 @@ export async function POST(request: Request) {
     }
     // Messages raised by the auction trigger are written for bidders; anything else is generic.
     const known = /minimum bid|verified buyers|auction has closed|not open for bidding|own lots|sign in|showcase/i.test(error.message);
+    const message = /showcase/i.test(error.message) ? DEMONSTRATION_BID_REFUSAL : error.message;
     const rlsDenied = error.code === '42501' && !known;
     return NextResponse.json(
       {
-        error: known ? error.message : rlsDenied ? 'Bidding is reserved for verified buyers.' : 'Your bid could not be placed. Please try again.',
+        error: known ? message : rlsDenied ? 'Bidding is reserved for verified buyers.' : 'Your bid could not be placed. Please try again.',
         state: (state as AuctionState | null) ?? null,
         signed_in: true,
       },

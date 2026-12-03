@@ -65,14 +65,14 @@ export default async function AdminOverviewPage() {
   return (
     <>
       <p className="eyebrow">Admin</p>
-      <h1 className="mt-2 font-serif text-4xl text-obsidian md:text-5xl">Overview</h1>
+      <h1 className="mt-2 font-serif text-4xl text-ink md:text-5xl">Overview</h1>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {tiles.map((tile) => (
-          <Link key={tile.label} href={tile.href} className="group border border-sand bg-white p-6 transition-shadow hover:shadow-card">
+          <Link key={tile.label} href={tile.href} className="group border border-line bg-white p-6 transition-shadow hover:shadow-card">
             <p className="label">{tile.label}</p>
-            <p className={`mt-2 font-serif text-5xl ${tile.urgent && tile.value > 0 ? 'text-gold-deep' : 'text-obsidian'}`}>{tile.value}</p>
-            <p className="mt-3 flex items-center justify-between text-xs text-stone">
+            <p className={`mt-2 font-serif text-5xl ${tile.urgent && tile.value > 0 ? 'text-burgundy' : 'text-ink'}`}>{tile.value}</p>
+            <p className="mt-3 flex items-center justify-between text-xs text-slate">
               {tile.hint}
               <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </p>
@@ -84,10 +84,10 @@ export default async function AdminOverviewPage() {
         <MoneyAttention data={attention} />
       </div>
 
-      <section className="mt-10 border border-sand bg-white">
-        <h2 className="border-b border-sand px-6 py-4 font-serif text-2xl text-obsidian">Recent Stripe payments</h2>
+      <section className="mt-10 border border-line bg-white">
+        <h2 className="border-b border-line px-6 py-4 font-serif text-2xl text-ink">Recent Stripe payments</h2>
         {payments.length === 0 ? (
-          <p className="px-6 py-8 text-sm text-stone">
+          <p className="px-6 py-8 text-sm text-slate">
             No payments recorded yet. Payments appear here once the Stripe webhook is connected (see DEPLOYMENT_GUIDE.md, step 4).
           </p>
         ) : (
@@ -112,7 +112,7 @@ export default async function AdminOverviewPage() {
                     <td>{payment.lead_reference_code ?? '—'}</td>
                     <td className="whitespace-nowrap font-semibold">{money(Number(payment.amount_total), payment.currency)}</td>
                     <td>
-                      <span className={`chip ${payment.status === 'paid' ? 'chip-green' : payment.status === 'pending' ? 'chip-gold' : 'chip-red'}`}>{payment.status}</span>
+                      <span className={`chip ${payment.status === 'paid' ? 'chip-green' : payment.status === 'pending' ? 'chip-burgundy' : 'chip-red'}`}>{payment.status}</span>
                     </td>
                   </tr>
                 ))}

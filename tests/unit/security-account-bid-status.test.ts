@@ -40,8 +40,8 @@ describe('bidStatusLabel', () => {
     expect(bidStatusLabel(bid('lost'))).toEqual({ label: 'Not won', tone: 'neutral' });
   });
 
-  it('distinguishes a showcase lot from a withdrawn lot', () => {
-    expect(bidStatusLabel(bid('void', { is_showcase: true }))).toEqual({ label: 'Showcase lot: no sale', tone: 'neutral' });
+  it('distinguishes a demonstration lot from a withdrawn lot', () => {
+    expect(bidStatusLabel(bid('void', { is_showcase: true }))).toEqual({ label: 'Demonstration lot: no sale', tone: 'neutral' });
     expect(bidStatusLabel(bid('void'))).toEqual({ label: 'Lot withdrawn: no sale', tone: 'neutral' });
   });
 

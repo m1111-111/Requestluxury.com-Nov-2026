@@ -28,7 +28,7 @@ export function MfaPanel({ mode, factorId, nextPath }: { mode: MfaPanelMode; fac
   const [error, setError] = useState<string | null>(null);
 
   if (!supabase) {
-    return <p className="text-sm text-stone">Accounts are not connected yet. Add the Supabase keys to switch on sign-in.</p>;
+    return <p className="text-sm text-slate">Accounts are not connected yet. Add the Supabase keys to switch on sign-in.</p>;
   }
 
   const startEnrolment = async () => {
@@ -93,7 +93,7 @@ export function MfaPanel({ mode, factorId, nextPath }: { mode: MfaPanelMode; fac
             {error}
           </p>
         )}
-        <button type="button" onClick={startEnrolment} disabled={busy} className="btn btn-dark w-full">
+        <button type="button" onClick={startEnrolment} disabled={busy} className="btn btn-primary w-full">
           {busy ? 'Preparing…' : 'Set up an authenticator app'}
         </button>
       </div>
@@ -103,14 +103,14 @@ export function MfaPanel({ mode, factorId, nextPath }: { mode: MfaPanelMode; fac
   return (
     <form onSubmit={onSubmit} className="grid gap-4">
       {enrolment && (
-        <div className="grid gap-3 border border-sand bg-ivory p-4">
-          <p className="text-sm leading-relaxed text-charcoal">
+        <div className="grid gap-3 border border-line bg-mist p-4">
+          <p className="text-sm leading-relaxed text-ink">
             Scan this code with your authenticator app (for example Google Authenticator, Microsoft Authenticator or 1Password), then enter the 6-digit code it shows.
           </p>
           {/* Supabase returns the QR code as an SVG data URI. */}
           <img src={enrolment.qrCode} alt="QR code for your authenticator app" width={180} height={180} className="mx-auto h-[180px] w-[180px] bg-white p-2" />
-          <p className="text-xs text-stone">Cannot scan it? Enter this key in the app instead:</p>
-          <code className="block break-all border border-sand bg-white px-3 py-2 text-sm tracking-wider text-obsidian">{enrolment.secret}</code>
+          <p className="text-xs text-slate">Cannot scan it? Enter this key in the app instead:</p>
+          <code className="block break-all border border-line bg-white px-3 py-2 text-sm tracking-wider text-ink">{enrolment.secret}</code>
         </div>
       )}
       <div>
@@ -134,7 +134,7 @@ export function MfaPanel({ mode, factorId, nextPath }: { mode: MfaPanelMode; fac
           {error}
         </p>
       )}
-      <button type="submit" disabled={busy || !activeFactor} className="btn btn-dark w-full">
+      <button type="submit" disabled={busy || !activeFactor} className="btn btn-primary w-full">
         {busy ? 'Checking…' : 'Verify and continue'}
       </button>
     </form>

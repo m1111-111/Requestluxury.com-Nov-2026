@@ -35,16 +35,16 @@ export default async function AdminAuditPage() {
   return (
     <>
       <p className="eyebrow">Admin</p>
-      <h1 className="mt-2 font-serif text-4xl text-obsidian md:text-5xl">Audit log</h1>
-      <p className="mt-3 max-w-2xl text-sm leading-relaxed text-stone">
+      <h1 className="mt-2 font-serif text-4xl text-ink md:text-5xl">Audit log</h1>
+      <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate">
         The latest 200 entries. Entries cannot be edited or deleted; they are kept for six years.
       </p>
 
-      <section className="mt-8 border border-sand bg-white">
+      <section className="mt-8 border border-line bg-white">
         {error ? (
           <p className="px-6 py-8 text-sm text-red-800">The audit log could not be read: {error.message}</p>
         ) : rows.length === 0 ? (
-          <p className="px-6 py-8 text-sm text-stone">No entries yet.</p>
+          <p className="px-6 py-8 text-sm text-slate">No entries yet.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="table-rl">
@@ -67,7 +67,7 @@ export default async function AdminAuditPage() {
                     </td>
                     <td className="whitespace-nowrap font-semibold">{row.action}</td>
                     <td className="break-all text-xs">{row.target_type ? `${row.target_type} ${row.target_id ?? ''}` : '—'}</td>
-                    <td className="max-w-md break-words text-xs text-stone">{summary(row.details)}</td>
+                    <td className="max-w-md break-words text-xs text-slate">{summary(row.details)}</td>
                   </tr>
                 ))}
               </tbody>

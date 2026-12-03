@@ -56,11 +56,11 @@ export default async function VerticalPage({ params, searchParams }: PageProps) 
 
   return (
     <>
-      <section className="relative isolate overflow-hidden bg-obsidian text-white">
+      <section className="theme-night relative isolate overflow-hidden bg-night text-white">
         <img src={imageUrl(vertical.image, 1800, 60)} alt="" fetchPriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-45" />
-        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-obsidian via-obsidian/60 to-obsidian/40" />
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-night via-night/60 to-night/40" />
         <div className="container-rl py-20 md:py-28">
-          <p className="eyebrow eyebrow-light">{vertical.blurb}</p>
+          <p className="eyebrow">{vertical.blurb}</p>
           <h1 className="display mt-5 text-5xl md:text-7xl">
             <T k={`nav.${vertical.slug}` as TranslationKey} />
           </h1>
@@ -70,7 +70,7 @@ export default async function VerticalPage({ params, searchParams }: PageProps) 
 
       <section className="container-rl py-12 md:py-16">
         <FiltersBar key={JSON.stringify(search.filterValues)} basePath={`/${vertical.slug}`} initial={search.filterValues} />
-        <p className="mb-8 mt-6 text-sm text-stone">
+        <p className="mb-8 mt-6 text-sm text-slate">
           {results.total} <T k="section.results" />
         </p>
         <ListingGrid listings={results.items} eagerCount={3} />

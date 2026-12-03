@@ -80,7 +80,7 @@ export function ImageManager({ images, onChange }: { images: string[]; onChange:
     <div>
       <div className="flex items-baseline justify-between">
         <span className="label">Photographs ({images.length})</span>
-        <span className={`text-xs ${images.length >= 8 ? 'text-green-800' : 'text-stone'}`}>
+        <span className={`text-xs ${images.length >= 8 ? 'text-green-800' : 'text-slate'}`}>
           {images.length >= 8 ? 'Full gallery: +30 quality' : `${8 - images.length} more for +30 quality`}
         </span>
       </div>
@@ -88,20 +88,20 @@ export function ImageManager({ images, onChange }: { images: string[]; onChange:
       {images.length > 0 && (
         <ol className="mb-3 grid gap-2 sm:grid-cols-2">
           {images.map((src, index) => (
-            <li key={src} className="flex items-center gap-3 border border-sand bg-white p-2">
-              <img src={imageUrl(src, 160, 60)} alt="" className="h-14 w-20 shrink-0 bg-ivory object-cover" />
-              <span className="min-w-0 flex-1 truncate text-xs text-stone">
-                {index === 0 ? <strong className="font-semibold text-gold-deep">Cover · </strong> : `${index + 1} · `}
+            <li key={src} className="flex items-center gap-3 border border-line bg-white p-2">
+              <img src={imageUrl(src, 160, 60)} alt="" className="h-14 w-20 shrink-0 bg-mist object-cover" />
+              <span className="min-w-0 flex-1 truncate text-xs text-slate">
+                {index === 0 ? <strong className="font-semibold text-burgundy">Cover · </strong> : `${index + 1} · `}
                 {src.replace(/^https:\/\//, '')}
               </span>
               <span className="flex shrink-0">
-                <button type="button" aria-label="Move earlier" disabled={index === 0} onClick={() => move(index, -1)} className="flex h-8 w-8 items-center justify-center text-stone hover:text-obsidian disabled:opacity-30">
+                <button type="button" aria-label="Move earlier" disabled={index === 0} onClick={() => move(index, -1)} className="flex h-8 w-8 items-center justify-center text-slate hover:text-ink disabled:opacity-30">
                   <ArrowUp aria-hidden="true" className="h-4 w-4" />
                 </button>
-                <button type="button" aria-label="Move later" disabled={index === images.length - 1} onClick={() => move(index, 1)} className="flex h-8 w-8 items-center justify-center text-stone hover:text-obsidian disabled:opacity-30">
+                <button type="button" aria-label="Move later" disabled={index === images.length - 1} onClick={() => move(index, 1)} className="flex h-8 w-8 items-center justify-center text-slate hover:text-ink disabled:opacity-30">
                   <ArrowDown aria-hidden="true" className="h-4 w-4" />
                 </button>
-                <button type="button" aria-label="Remove photo" onClick={() => onChange(images.filter((_, item) => item !== index))} className="flex h-8 w-8 items-center justify-center text-stone hover:text-red-700">
+                <button type="button" aria-label="Remove photo" onClick={() => onChange(images.filter((_, item) => item !== index))} className="flex h-8 w-8 items-center justify-center text-slate hover:text-red-700">
                   <Trash2 aria-hidden="true" className="h-4 w-4" />
                 </button>
               </span>
@@ -125,10 +125,10 @@ export function ImageManager({ images, onChange }: { images: string[]; onChange:
           }}
           className="input"
         />
-        <button type="button" onClick={addUrl} className="btn btn-outline shrink-0">
+        <button type="button" onClick={addUrl} className="btn btn-secondary shrink-0">
           <Plus aria-hidden="true" className="h-4 w-4" /> Add link
         </button>
-        <button type="button" disabled={busy} onClick={() => fileInput.current?.click()} className="btn btn-dark shrink-0">
+        <button type="button" disabled={busy} onClick={() => fileInput.current?.click()} className="btn btn-primary shrink-0">
           <Upload aria-hidden="true" className="h-4 w-4" /> {busy ? 'Uploading…' : 'Upload'}
         </button>
         <input ref={fileInput} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(event) => void upload(event.target.files)} />

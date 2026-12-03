@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { BadgeCheck, ChevronRight, MapPin, ShieldCheck, Sparkles } from 'lucide-react';
+import { BadgeCheck, ChevronRight, MapPin, ShieldCheck } from 'lucide-react';
 import { AffiliateBox } from '@/components/listing/AffiliateBox';
 import { ContactCard } from '@/components/listing/ContactCard';
 import { DealRoom } from '@/components/listing/DealRoom';
 import { Gallery } from '@/components/listing/Gallery';
 import { ListingGrid } from '@/components/listings/ListingGrid';
+import { DemoBadge } from '@/components/ui/DemoBadge';
+import { DemoNotice } from '@/components/ui/DemoNotice';
 import { T } from '@/components/ui/T';
 import { SITE, getVertical } from '@/lib/constants';
 import { getListingBySlug, getRelatedListings, getSitemapListings, isDataUnavailable } from '@/lib/data';
@@ -56,7 +58,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title,
     description,
     alternates: { canonical: `/listing/${listing.slug}` },
-    // Showcase lots are illustrative: never indexed, whatever the site-wide setting.
+    // Showcase (Demonstration Listing) lots are illustrative: never indexed, whatever the site-wide setting.
     ...(listing.is_showcase ? { robots: isIndexingAllowed() ? { index: false, follow: true } : BLOCKED_ROBOTS } : {}),
     openGraph: {
       type: 'article',
@@ -92,42 +94,37 @@ export default async function ListingPage({ params }: PageProps) {
       )}
 
       <div className="container-rl pt-8">
-        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-stone">
-          <Link href="/" className="hover:text-gold-deep">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-slate">
+          <Link href="/" className="hover:text-burgundy">
             Home
           </Link>
           <ChevronRight aria-hidden="true" className="h-3 w-3 rtl:rotate-180" />
           {vertical && (
             <>
-              <Link href={`/${vertical.slug}`} className="hover:text-gold-deep">
+              <Link href={`/${vertical.slug}`} className="hover:text-burgundy">
                 <T k={`nav.${vertical.slug}` as TranslationKey} />
               </Link>
               <ChevronRight aria-hidden="true" className="h-3 w-3 rtl:rotate-180" />
             </>
           )}
-          <span aria-current="page" className="truncate text-charcoal">
+          <span aria-current="page" className="truncate text-ink">
             {listing.title}
           </span>
         </nav>
 
         <header className="mb-8 mt-6 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-4xl">
-            <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-deep">
+            <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-burgundy">
               <MapPin aria-hidden="true" className="h-3.5 w-3.5" />
               {listing.city}, {listing.country}
             </p>
-            <h1 className="display mt-3 text-4xl text-obsidian md:text-[3.4rem]">{listing.title}</h1>
-            {facts && <p className="mt-4 text-[15px] text-stone">{facts}</p>}
+            <h1 className="display mt-3 text-4xl text-ink md:text-[3.4rem]">{listing.title}</h1>
+            {facts && <p className="mt-4 text-[15px] text-slate">{facts}</p>}
           </div>
           <div className="flex flex-wrap gap-2">
-            {listing.is_showcase && (
-              <span className="chip chip-dark">
-                <Sparkles aria-hidden="true" className="me-1.5 h-3 w-3" />
-                <T k="card.showcase" />
-              </span>
-            )}
+            {listing.is_showcase && <DemoBadge />}
             {verified && (
-              <span className="chip chip-gold">
+              <span className="chip chip-burgundy">
                 <BadgeCheck aria-hidden="true" className="me-1.5 h-3 w-3" />
                 <T k="card.verified" />
               </span>
@@ -148,14 +145,12 @@ export default async function ListingPage({ params }: PageProps) {
       <div className="container-rl grid gap-12 py-12 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-16 lg:py-16">
         <div className="min-w-0 space-y-14">
           {listing.is_showcase && (
-            <p className="border-s-2 border-gold bg-ivory px-5 py-4 text-sm leading-relaxed text-charcoal">
-              <strong className="font-semibold">Showcase listing.</strong> This is an illustrative example of how assets are presented on RequestLuxury. Enquiries go to our concierge desk, who can source a comparable asset for you.
-            </p>
+            <DemoNotice>Enquiries go to our Private Office, who can look for a comparable asset for you.</DemoNotice>
           )}
 
           <section aria-labelledby="about-title">
             <p className="eyebrow">{vertical?.singular}</p>
-            <h2 id="about-title" className="mt-3 font-serif text-3xl text-obsidian md:text-4xl">
+            <h2 id="about-title" className="mt-3 font-serif text-3xl text-ink md:text-4xl">
               <T k="detail.about" />
             </h2>
             <div className="prose-rl mt-6 max-w-3xl text-[1.02rem]">
@@ -166,13 +161,13 @@ export default async function ListingPage({ params }: PageProps) {
           </section>
 
           {isDubaiResidence && listing.trakheesi_permit_number && (
-            <section aria-label="Dubai advertising permit" className="flex flex-wrap items-center gap-4 border border-gold/50 bg-white px-6 py-5">
-              <ShieldCheck aria-hidden="true" className="h-9 w-9 shrink-0 text-gold-deep" strokeWidth={1.25} />
+            <section aria-label="Dubai advertising permit" className="flex flex-wrap items-center gap-4 border border-burgundy/50 bg-surface px-6 py-5">
+              <ShieldCheck aria-hidden="true" className="h-9 w-9 shrink-0 text-burgundy" strokeWidth={1.25} />
               <div>
                 <p className="eyebrow">Dubai Land Department · Trakheesi permit</p>
-                <p className="mt-1 font-serif text-2xl text-obsidian">{listing.trakheesi_permit_number}</p>
+                <p className="mt-1 font-serif text-2xl text-ink">{listing.trakheesi_permit_number}</p>
               </div>
-              <p className="ms-auto max-w-xs text-xs leading-relaxed text-stone">
+              <p className="ms-auto max-w-xs text-xs leading-relaxed text-slate">
                 Property advertising in Dubai is licensed. Verify this permit through the Dubai Land Department before you proceed.
               </p>
             </section>
@@ -180,14 +175,14 @@ export default async function ListingPage({ params }: PageProps) {
 
           {specs.length > 0 && (
             <section aria-labelledby="specs-title">
-              <h2 id="specs-title" className="font-serif text-3xl text-obsidian md:text-4xl">
+              <h2 id="specs-title" className="font-serif text-3xl text-ink md:text-4xl">
                 <T k="detail.specs" />
               </h2>
-              <dl className="mt-6 grid border-s border-t border-sand sm:grid-cols-2 lg:grid-cols-3">
+              <dl className="mt-6 grid border-s border-t border-line sm:grid-cols-2 lg:grid-cols-3">
                 {specs.map(([key, value]) => (
-                  <div key={key} className="border-b border-e border-sand bg-white px-5 py-4">
-                    <dt className="text-[10px] font-semibold uppercase tracking-[0.16em] text-stone">{humanizeKey(key)}</dt>
-                    <dd className="mt-1.5 text-[15px] font-medium text-obsidian">{formatSpecValue(key, value)}</dd>
+                  <div key={key} className="border-b border-e border-line bg-surface px-5 py-4">
+                    <dt className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate">{humanizeKey(key)}</dt>
+                    <dd className="mt-1.5 text-[15px] font-medium text-ink">{formatSpecValue(key, value)}</dd>
                   </div>
                 ))}
               </dl>
@@ -196,10 +191,10 @@ export default async function ListingPage({ params }: PageProps) {
 
           {video && (
             <section aria-labelledby="film-title">
-              <h2 id="film-title" className="font-serif text-3xl text-obsidian md:text-4xl">
+              <h2 id="film-title" className="font-serif text-3xl text-ink md:text-4xl">
                 Film
               </h2>
-              <div className="mt-6 aspect-video overflow-hidden bg-obsidian">
+              <div className="mt-6 aspect-video overflow-hidden bg-night">
                 {video.kind === 'iframe' ? (
                   <iframe
                     src={video.src}
@@ -226,7 +221,7 @@ export default async function ListingPage({ params }: PageProps) {
       </div>
 
       {related.length > 0 && (
-        <section className="bg-ivory py-16 md:py-20">
+        <section className="bg-mist py-16 md:py-20">
           <div className="container-rl">
             <p className="eyebrow">{vertical?.label}</p>
             <h2 className="display mb-10 mt-4 text-4xl md:text-5xl">

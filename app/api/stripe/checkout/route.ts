@@ -220,7 +220,7 @@ export async function POST(request: Request) {
     const listing = row as unknown as Listing | null;
     if (!listing) return fail('This listing is no longer available.', 404);
     if (listing.vertical === 'residences') return fail('Residences are sold by private treaty. Please request the private dossier.', 422);
-    if (listing.is_showcase && isStripeLive()) return fail('This is a showcase piece and cannot be purchased. Our concierge can source one like it.', 422);
+    if (listing.is_showcase && isStripeLive()) return fail('This is a demonstration listing and cannot be purchased. Our Private Office can source one like it.', 422);
     listingTitle = listing.title;
     listingSlug = listing.slug;
     dealerId = listing.dealer_id;

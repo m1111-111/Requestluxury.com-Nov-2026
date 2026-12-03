@@ -26,7 +26,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       <div className="mt-10">
         <FiltersBar key={JSON.stringify(search.filterValues)} basePath="/search" initial={search.filterValues} />
       </div>
-      <p className="mb-8 mt-6 text-sm text-stone">
+      <p className="mb-8 mt-6 text-sm text-slate">
         {results.total} <T k="section.results" />
       </p>
       <ListingGrid listings={results.items} eagerCount={3} />

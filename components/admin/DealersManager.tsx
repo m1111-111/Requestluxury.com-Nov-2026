@@ -8,7 +8,7 @@ import { formatDate } from '@/lib/format';
 import type { ManagedDealer } from '@/types';
 import { NoticeBar, useAdminAction } from './useAdminAction';
 
-const STATUS_CHIP: Record<ManagedDealer['status'], string> = { pending_review: 'chip-gold', approved: 'chip-green', suspended: 'chip-red' };
+const STATUS_CHIP: Record<ManagedDealer['status'], string> = { pending_review: 'chip-burgundy', approved: 'chip-green', suspended: 'chip-red' };
 
 export function DealersManager({ dealers, listingCounts }: { dealers: ManagedDealer[]; listingCounts: Record<string, number> }) {
   const { pending, notice, setNotice, run } = useAdminAction();
@@ -28,36 +28,36 @@ export function DealersManager({ dealers, listingCounts }: { dealers: ManagedDea
     <div className="space-y-6">
       <div>
         <p className="eyebrow">Dealer approvals</p>
-        <h1 className="mt-2 font-serif text-4xl text-obsidian md:text-5xl">Dealers</h1>
-        <p className="mt-2 text-sm text-stone">
+        <h1 className="mt-2 font-serif text-4xl text-ink md:text-5xl">Dealers</h1>
+        <p className="mt-2 text-sm text-slate">
           {dealers.length} partners · {pendingCount} awaiting approval
         </p>
       </div>
       <NoticeBar notice={notice} onDismiss={() => setNotice(null)} />
 
       {dealers.length === 0 ? (
-        <p className="border border-dashed border-sand bg-white px-6 py-14 text-center text-sm text-stone">No dealer applications yet.</p>
+        <p className="border border-dashed border-line bg-white px-6 py-14 text-center text-sm text-slate">No dealer applications yet.</p>
       ) : (
         <div className="grid gap-4">
           {dealers.map((dealer) => {
             const feed = feedDrafts[dealer.id] ?? dealer.feed_url ?? '';
             return (
-              <article key={dealer.id} className="border border-sand bg-white">
-                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-sand p-5">
+              <article key={dealer.id} className="border border-line bg-white">
+                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line p-5">
                   <div className="min-w-0">
-                    <h2 className="flex flex-wrap items-center gap-2 font-serif text-2xl text-obsidian">
+                    <h2 className="flex flex-wrap items-center gap-2 font-serif text-2xl text-ink">
                       {dealer.company_name}
-                      {dealer.is_verified && <BadgeCheck aria-label="Verified" className="h-5 w-5 text-gold-deep" />}
+                      {dealer.is_verified && <BadgeCheck aria-label="Verified" className="h-5 w-5 text-burgundy" />}
                       <span className={`chip ${STATUS_CHIP[dealer.status]}`}>{dealer.status.replace(/_/g, ' ')}</span>
-                      {dealer.is_showcase && <span className="chip">Showcase</span>}
+                      {dealer.is_showcase && <span className="chip">Demonstration</span>}
                     </h2>
-                    <p className="mt-1 text-sm text-stone">
+                    <p className="mt-1 text-sm text-slate">
                       {getVertical(dealer.vertical_focus)?.label ?? 'No category'} · {dealer.city}, {dealer.country} · {listingCounts[dealer.id] ?? 0} listings · applied{' '}
                       {formatDate(dealer.created_at)}
                     </p>
-                    <p className="mt-2 text-sm text-charcoal">
+                    <p className="mt-2 text-sm text-ink">
                       {dealer.contact_name ? `${dealer.contact_name} · ` : ''}
-                      <a href={`mailto:${dealer.contact_email}`} className="text-gold-deep underline underline-offset-2">
+                      <a href={`mailto:${dealer.contact_email}`} className="text-burgundy underline underline-offset-2">
                         {dealer.contact_email}
                       </a>
                       {dealer.whatsapp_number ? ` · WhatsApp ${dealer.whatsapp_number}` : ''}
@@ -65,19 +65,19 @@ export function DealersManager({ dealers, listingCounts }: { dealers: ManagedDea
                       {dealer.website_url ? (
                         <>
                           {' · '}
-                          <a href={dealer.website_url} target="_blank" rel="noopener noreferrer nofollow" className="text-gold-deep underline underline-offset-2">
+                          <a href={dealer.website_url} target="_blank" rel="noopener noreferrer nofollow" className="text-burgundy underline underline-offset-2">
                             Website
                           </a>
                         </>
                       ) : null}
                     </p>
-                    <p className="mt-1 text-xs text-stone">
+                    <p className="mt-1 text-xs text-slate">
                       {dealer.owner_id ? 'Linked to a member account' : 'No member account linked'} · {dealer.stripe_account_id ? 'Stripe payouts connected' : 'Stripe payouts not connected'}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {dealer.status !== 'approved' && (
-                      <button type="button" disabled={pending} onClick={() => run(() => updateDealer(dealer.id, { status: 'approved' }))} className="btn btn-gold btn-sm">
+                      <button type="button" disabled={pending} onClick={() => run(() => updateDealer(dealer.id, { status: 'approved' }))} className="btn btn-primary btn-sm">
                         {dealer.status === 'suspended' ? 'Reinstate' : 'Approve'}
                       </button>
                     )}
@@ -88,12 +88,12 @@ export function DealersManager({ dealers, listingCounts }: { dealers: ManagedDea
                         onClick={() => {
                           if (window.confirm(`Suspend ${dealer.company_name}? Their live listings will be archived.`)) run(() => updateDealer(dealer.id, { status: 'suspended' }));
                         }}
-                        className="btn btn-outline btn-sm !border-red-300 !text-red-800"
+                        className="btn btn-secondary btn-sm !border-red-300 !text-red-800"
                       >
                         Suspend
                       </button>
                     )}
-                    <button type="button" disabled={pending} onClick={() => run(() => updateDealer(dealer.id, { is_verified: !dealer.is_verified }))} className="btn btn-outline btn-sm">
+                    <button type="button" disabled={pending} onClick={() => run(() => updateDealer(dealer.id, { is_verified: !dealer.is_verified }))} className="btn btn-secondary btn-sm">
                       {dealer.is_verified ? 'Remove verification' : 'Mark verified'}
                     </button>
                   </div>
@@ -130,16 +130,16 @@ export function DealersManager({ dealers, listingCounts }: { dealers: ManagedDea
                         className="input"
                       />
                       {feed !== (dealer.feed_url ?? '') && (
-                        <button type="button" disabled={pending} onClick={() => run(() => updateDealer(dealer.id, { feed_url: feed }))} className="btn btn-dark shrink-0">
+                        <button type="button" disabled={pending} onClick={() => run(() => updateDealer(dealer.id, { feed_url: feed }))} className="btn btn-primary shrink-0">
                           Save
                         </button>
                       )}
                       {dealer.feed_url && (
                         <>
-                          <button type="button" aria-label="Copy feed URL" onClick={() => void copy(dealer.feed_url ?? '')} className="btn btn-outline shrink-0">
+                          <button type="button" aria-label="Copy feed URL" onClick={() => void copy(dealer.feed_url ?? '')} className="btn btn-secondary shrink-0">
                             <Copy aria-hidden="true" className="h-4 w-4" />
                           </button>
-                          <button type="button" disabled={pending} onClick={() => run(() => syncDealerFeed(dealer.id))} className="btn btn-outline shrink-0">
+                          <button type="button" disabled={pending} onClick={() => run(() => syncDealerFeed(dealer.id))} className="btn btn-secondary shrink-0">
                             <RefreshCw aria-hidden="true" className={`h-4 w-4 ${pending ? 'animate-spin' : ''}`} /> Sync now
                           </button>
                         </>

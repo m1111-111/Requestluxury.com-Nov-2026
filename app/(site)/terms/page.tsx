@@ -24,7 +24,7 @@ export default function TermsPage() {
         them. Unless we state otherwise in writing, we do not own the assets listed, we are not the seller, and we are not a party to any contract of sale between
         a buyer and a Partner.
       </p>
-      <p>Listings marked “Showcase” are illustrative examples and are not available for purchase.</p>
+      <p>Listings marked “Demonstration Listing” are illustrative examples and are not available for purchase or booking.</p>
 
       <h2>2. Listings and information</h2>
       <p>

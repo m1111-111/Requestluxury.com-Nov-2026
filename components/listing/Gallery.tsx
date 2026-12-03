@@ -34,7 +34,7 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
   }, [active, close, step]);
 
   if (count === 0) {
-    return <div className="hero-poster hero-lines flex aspect-[21/9] items-center justify-center font-serif text-2xl tracking-[0.2em] text-gold/70">PHOTOGRAPHY ON REQUEST</div>;
+    return <div className="hero-poster hero-lines flex aspect-[21/9] items-center justify-center font-serif text-2xl tracking-[0.2em] text-white/70">PHOTOGRAPHY ON REQUEST</div>;
   }
 
   const frames = images.slice(0, 5);
@@ -58,7 +58,7 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
             type="button"
             onClick={() => setActive(index)}
             aria-label={`Open photo ${index + 1} of ${count}`}
-            className={`group relative overflow-hidden bg-graphite ${layout[index]}`}
+            className={`group relative overflow-hidden bg-night-raised ${layout[index]}`}
           >
             <img
               src={imageUrl(src, index === 0 ? 1400 : 800)}
@@ -72,7 +72,7 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
             />
           </button>
         ))}
-        <button type="button" onClick={() => setActive(0)} className="glass absolute bottom-4 end-4 inline-flex items-center gap-2 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] hover:border-gold">
+        <button type="button" onClick={() => setActive(0)} className="glass absolute bottom-4 end-4 inline-flex min-h-11 items-center gap-2 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] hover:border-white">
           <Images aria-hidden="true" className="h-4 w-4" />
           {t('detail.photos')} ({count})
         </button>
@@ -81,7 +81,7 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
       {/* Mobile swipe gallery */}
       <div dir="ltr" className="scrollbar-none -mx-5 flex snap-x snap-mandatory gap-2 overflow-x-auto px-5 md:hidden">
         {images.map((src, index) => (
-          <button key={src} type="button" onClick={() => setActive(index)} aria-label={`Open photo ${index + 1} of ${count}`} className="relative aspect-[4/3] w-[88%] shrink-0 snap-center overflow-hidden bg-graphite">
+          <button key={src} type="button" onClick={() => setActive(index)} aria-label={`Open photo ${index + 1} of ${count}`} className="relative aspect-[4/3] w-[88%] shrink-0 snap-center overflow-hidden bg-night-raised">
             <img
               src={imageUrl(src, 900)}
               srcSet={imageSrcSet(src, [480, 900, 1400])}
@@ -100,12 +100,12 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
 
       {/* Lightbox */}
       {active !== null && (
-        <div role="dialog" aria-modal="true" aria-label={`${title}: photo ${active + 1} of ${count}`} className="fixed inset-0 z-50 flex flex-col bg-obsidian/97 text-white">
+        <div role="dialog" aria-modal="true" aria-label={`${title}: photo ${active + 1} of ${count}`} className="fixed inset-0 z-50 flex flex-col bg-night/97 text-white">
           <div className="flex items-center justify-between px-5 py-4">
             <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-white/70">
               {active + 1} / {count}
             </p>
-            <button type="button" onClick={close} aria-label="Close gallery" autoFocus className="flex h-11 w-11 items-center justify-center hover:text-gold">
+            <button type="button" onClick={close} aria-label="Close gallery" autoFocus className="flex h-11 w-11 items-center justify-center hover:text-burgundy-glow">
               <X aria-hidden="true" className="h-6 w-6" />
             </button>
           </div>
@@ -113,10 +113,10 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
             <img key={images[active]} src={imageUrl(images[active], 2000, 80)} alt={`${title}, photo ${active + 1}`} className="max-h-full max-w-full animate-fade-in object-contain" />
             {count > 1 && (
               <>
-                <button type="button" onClick={() => step(-1)} aria-label="Previous photo" className="glass absolute left-3 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full hover:border-gold md:left-6">
+                <button type="button" onClick={() => step(-1)} aria-label="Previous photo" className="glass absolute left-3 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full hover:border-white md:left-6">
                   <ChevronLeft aria-hidden="true" className="h-5 w-5" />
                 </button>
-                <button type="button" onClick={() => step(1)} aria-label="Next photo" className="glass absolute right-3 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full hover:border-gold md:right-6">
+                <button type="button" onClick={() => step(1)} aria-label="Next photo" className="glass absolute right-3 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full hover:border-white md:right-6">
                   <ChevronRight aria-hidden="true" className="h-5 w-5" />
                 </button>
               </>
@@ -130,7 +130,7 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
                 onClick={() => setActive(index)}
                 aria-label={`Show photo ${index + 1}`}
                 aria-current={index === active}
-                className={`h-16 w-24 shrink-0 overflow-hidden border ${index === active ? 'border-gold opacity-100' : 'border-transparent opacity-50 hover:opacity-90'}`}
+                className={`h-16 w-24 shrink-0 overflow-hidden border ${index === active ? 'border-burgundy-glow opacity-100' : 'border-transparent opacity-50 hover:opacity-90'}`}
               >
                 <img src={imageUrl(src, 240, 60)} alt="" loading="lazy" className="h-full w-full object-cover" />
               </button>

@@ -105,15 +105,15 @@ export function DealRoom({ listingId, preview }: { listingId: string; preview: D
   const documents: Array<DealRoomTeaser & { url?: string | null }> = unlocked ? unlocked.documents : preview;
 
   return (
-    <section aria-labelledby="deal-room-title" className="border border-sand bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sand px-6 py-5">
+    <section aria-labelledby="deal-room-title" className="border border-line bg-surface">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-5">
         <div>
           <p className="eyebrow">{unlocked ? `Unlocked · ${unlocked.reference}` : `${preview.length} confidential ${preview.length === 1 ? 'document' : 'documents'}`}</p>
-          <h2 id="deal-room-title" className="mt-1 font-serif text-3xl text-obsidian">
+          <h2 id="deal-room-title" className="mt-1 font-serif text-3xl text-ink">
             {t('detail.deal_room')}
           </h2>
         </div>
-        {unlocked ? <LockOpen aria-hidden="true" className="h-6 w-6 text-gold-deep" /> : <Lock aria-hidden="true" className="h-6 w-6 text-gold-deep" />}
+        {unlocked ? <LockOpen aria-hidden="true" className="h-6 w-6 text-burgundy" /> : <Lock aria-hidden="true" className="h-6 w-6 text-burgundy" />}
       </div>
 
       <ul className="grid sm:grid-cols-2">
@@ -121,22 +121,22 @@ export function DealRoom({ listingId, preview }: { listingId: string; preview: D
           const url = unlocked ? safeDocumentUrl(document.url ?? null) : null;
           const awaitingVerification = Boolean(unlocked) && !url;
           return (
-            <li key={`${document.title}-${index}`} className="relative border-b border-sand bg-white p-5 sm:odd:border-e">
+            <li key={`${document.title}-${index}`} className="relative border-b border-line bg-surface p-5 sm:odd:border-e">
               <div className={`flex gap-4 ${unlocked ? '' : 'select-none'}`}>
-                <div className={`flex h-20 w-16 shrink-0 items-center justify-center border border-sand bg-ivory ${unlocked ? '' : 'blur-[3px]'}`}>
-                  <FileText aria-hidden="true" className="h-7 w-7 text-gold-deep" strokeWidth={1.25} />
+                <div className={`flex h-20 w-16 shrink-0 items-center justify-center border border-line bg-mist ${unlocked ? '' : 'blur-[3px]'}`}>
+                  <FileText aria-hidden="true" className="h-7 w-7 text-burgundy" strokeWidth={1.25} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-stone">{KIND_LABELS[document.kind] ?? 'Document'}</p>
-                  <p className="mt-1 font-serif text-xl leading-snug text-obsidian">{document.title}</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate">{KIND_LABELS[document.kind] ?? 'Document'}</p>
+                  <p className="mt-1 font-serif text-xl leading-snug text-ink">{document.title}</p>
                   {url ? (
-                    <a href={url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-deep underline underline-offset-4">
+                    <a href={url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-[11px] font-semibold uppercase tracking-[0.16em] text-burgundy underline underline-offset-4">
                       Open document
                     </a>
                   ) : awaitingVerification ? (
-                    <p className="mt-2 text-xs leading-relaxed text-stone">Released to verified buyers. Our concierge will contact you to complete verification.</p>
+                    <p className="mt-2 text-xs leading-relaxed text-slate">Released to verified buyers. Our concierge will contact you to complete verification.</p>
                   ) : (
-                    <p className="mt-2 flex items-center gap-1.5 text-xs text-stone">
+                    <p className="mt-2 flex items-center gap-1.5 text-xs text-slate">
                       <Lock aria-hidden="true" className="h-3 w-3" />
                       {document.access === 'verified' ? 'Verified buyers' : 'Unlocks with your details'}
                     </p>
@@ -149,15 +149,15 @@ export function DealRoom({ listingId, preview }: { listingId: string; preview: D
       </ul>
 
       {unlocked?.exact_address && (
-        <p className="border-t border-sand px-6 py-4 text-sm text-charcoal">
+        <p className="border-t border-line px-6 py-4 text-sm text-ink">
           <span className="label mb-1">Exact address</span>
           {unlocked.exact_address}
         </p>
       )}
 
       {!unlocked && (
-        <form onSubmit={onSubmit} className="grid gap-4 border-t border-sand bg-ivory p-6">
-          <p className="text-sm leading-relaxed text-charcoal">
+        <form onSubmit={onSubmit} className="grid gap-4 border-t border-line bg-mist p-6">
+          <p className="text-sm leading-relaxed text-ink">
             Enter your details to open the deal room. Your request is registered under a private reference and shared only with the specialist for this asset.
           </p>
           <div className="grid gap-4 sm:grid-cols-3">
@@ -186,12 +186,12 @@ export function DealRoom({ listingId, preview }: { listingId: string; preview: D
             </p>
           )}
           <div className="flex flex-wrap items-center gap-4">
-            <button type="submit" disabled={busy} className="btn btn-dark">
+            <button type="submit" disabled={busy} className="btn btn-primary">
               <LockOpen aria-hidden="true" className="h-4 w-4" />
               {busy ? t('form.sending') : t('detail.unlock')}
             </button>
-            <p className="flex items-center gap-2 text-xs text-stone">
-              <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5 text-gold-deep" />
+            <p className="flex items-center gap-2 text-xs text-slate">
+              <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5 text-burgundy" />
               {t('detail.protected')}
             </p>
           </div>

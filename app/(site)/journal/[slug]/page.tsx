@@ -57,15 +57,15 @@ export default async function ArticlePage({ params }: PageProps) {
     <article>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />
       <header className="container-rl max-w-4xl pt-12 md:pt-16">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-stone">
-          <Link href="/journal" className="hover:text-gold-deep">
+        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-slate">
+          <Link href="/journal" className="hover:text-burgundy">
             Journal
           </Link>
           <ChevronRight aria-hidden="true" className="h-3 w-3 rtl:rotate-180" />
           <span>{article.category}</span>
         </nav>
-        <h1 className="display mt-6 text-4xl text-obsidian md:text-6xl">{article.title}</h1>
-        <p className="mt-5 text-sm text-stone">
+        <h1 className="display mt-6 text-4xl text-ink md:text-6xl">{article.title}</h1>
+        <p className="mt-5 text-sm text-slate">
           {formatDate(article.publishedAt)} · {article.readMinutes} min read · RequestLuxury Concierge
         </p>
       </header>
@@ -73,7 +73,7 @@ export default async function ArticlePage({ params }: PageProps) {
         <img src={imageUrl(article.image, 1600)} alt="" fetchPriority="high" className="aspect-[21/9] w-full object-cover" />
       </div>
       <div className="prose-rl container-rl max-w-3xl py-12 text-[1.06rem] md:py-16">
-        <p className="font-serif text-2xl leading-snug text-obsidian">{article.excerpt}</p>
+        <p className="font-serif text-2xl leading-snug text-ink">{article.excerpt}</p>
         {article.sections.map((section, index) => (
           <section key={section.heading ?? index}>
             {section.heading && <h2>{section.heading}</h2>}
@@ -82,9 +82,9 @@ export default async function ArticlePage({ params }: PageProps) {
             ))}
           </section>
         ))}
-        <div className="mt-12 border-t border-sand pt-8">
-          <p className="text-sm text-stone">This article is general information, not legal, tax or financial advice.</p>
-          <Link href="/contact" className="btn btn-dark mt-6 !text-gold !no-underline">
+        <div className="mt-12 border-t border-line pt-8">
+          <p className="text-sm text-slate">This article is general information, not legal, tax or financial advice.</p>
+          <Link href="/contact" className="btn btn-primary mt-6 !text-canvas !no-underline">
             Ask the concierge desk
           </Link>
         </div>
