@@ -26,9 +26,9 @@ async function postLead(payload: Record<string, unknown>): Promise<{ receipt?: L
   }
 }
 
-/** NetJets-style command bar: acquire an asset, charter a jet or yacht, or brief the sourcing desk. */
+/** Hero command bar: search the marketplace, request a jet or yacht charter, or brief the sourcing desk. */
 export function CommandBar() {
-  const { t } = usePreferences();
+  const { t, language } = usePreferences();
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('acquire');
 
@@ -115,7 +115,9 @@ export function CommandBar() {
   const tabs: Array<{ id: Tab; label: string; icon: typeof Search }> = [
     { id: 'acquire', label: t('bar.acquire'), icon: Gem },
     { id: 'charter', label: t('bar.charter'), icon: Plane },
-    { id: 'sourcing', label: t('bar.sourcing'), icon: Search },
+    // The shared 'bar.sourcing' string promises "48-Hour" sourcing, a time we do not state on the redesigned
+    // home page. English (the default) uses the plain label until lib/i18n.ts drops the figure in every language.
+    { id: 'sourcing', label: language === 'en' ? 'Bespoke Sourcing' : t('bar.sourcing'), icon: Search },
   ];
 
   const confirmation = (receipt: LeadReceipt, onward?: { label: string; href: string }) => (

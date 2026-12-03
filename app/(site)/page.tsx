@@ -1,14 +1,26 @@
 import Link from 'next/link';
-import { ArrowRight, FileLock2, Gavel, Headset } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import { RequestInformationForm } from '@/components/forms/RequestInformationForm';
 import { Hero } from '@/components/home/Hero';
+import { HomeSection } from '@/components/home/HomeSection';
+import {
+  HOME_CATEGORIES,
+  HOME_FACTS,
+  HOME_TRIPTYCH,
+  MEMBERSHIP_TIERS,
+  PRIVATE_OFFICE_IMAGE,
+  REQUEST_INTERESTS,
+  latestJournal,
+} from '@/components/home/home-content';
 import { ListingGrid } from '@/components/listings/ListingGrid';
 import { SponsorBanner } from '@/components/sponsor/SponsorBanner';
+import { CategoryTile } from '@/components/ui/CategoryTile';
+import { FactCard } from '@/components/ui/FactCard';
+import { ImageTextPanel } from '@/components/ui/ImageTextPanel';
+import { SectionTitle } from '@/components/ui/SectionTitle';
 import { T } from '@/components/ui/T';
-import { CONCIERGE_SERVICES } from '@/lib/concierge';
-import { FEES, SITE, VERTICALS } from '@/lib/constants';
-import { getFeaturedListings, getLiveAuctions, getSponsorFor, getVerticalCounts } from '@/lib/data';
-import { imageUrl } from '@/lib/images';
-import type { TranslationKey } from '@/lib/i18n';
+import { SITE } from '@/lib/constants';
+import { getFeaturedListings, getLiveAuctions, getSponsorFor } from '@/lib/data';
 
 export const revalidate = 120;
 
@@ -16,13 +28,22 @@ export const metadata = {
   alternates: { canonical: '/' },
 };
 
+const arrow = <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 rtl:rotate-180" />;
+
+/**
+ * Home (docs/REDESIGN_DEC2026_SPEC.md, in the order of docs/REDESIGN_DEC2026_GEMINI.md "Accepted" 4):
+ * hero with search and the overlapping fact card; the six core categories; closing-soon auctions;
+ * featured listings; the Private Office panel with one line on Membership; the Stays / Dining /
+ * Experiences triptych and two Journal stories; the Request Information form.
+ * The listing readers throw DataUnavailableError when the database does not answer, so the outage
+ * page is shown (and the last good page kept) instead of an empty shop.
+ */
 export default async function HomePage() {
-  const [featured, auctions, counts, sponsor] = await Promise.all([
-    getFeaturedListings(6),
-    getLiveAuctions(3),
-    getVerticalCounts(),
-    getSponsorFor('home'),
-  ]);
+  const [featuredPool, auctions, sponsor] = await Promise.all([getFeaturedListings(9), getLiveAuctions(3), getSponsorFor('home')]);
+  // A lot already shown under "Closing soon" is not repeated in the featured grid.
+  const auctionIds = new Set(auctions.map((listing) => listing.id));
+  const featured = featuredPool.filter((listing) => !auctionIds.has(listing.id)).slice(0, 6);
+  const stories = latestJournal(2);
 
   const structuredData = {
     '@context': 'https://schema.org',
@@ -41,191 +62,217 @@ export default async function HomePage() {
     ],
   };
 
+  const requestAside = (
+    <div className="space-y-7">
+      <div>
+        <h3 className="title-caps text-[13px] text-ink">Prefer to write?</h3>
+        <p className="mt-2">
+          Email the Private Office at{' '}
+          <a href={`mailto:${SITE.conciergeEmail}`} className="text-burgundy underline underline-offset-2 hover:text-burgundy-deep">
+            {SITE.conciergeEmail}
+          </a>
+          .
+        </p>
+        {SITE.whatsapp && (
+          <a href={`https://wa.me/${SITE.whatsapp}`} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp mt-4">
+            Message us on WhatsApp
+          </a>
+        )}
+      </div>
+      <div>
+        <h3 className="title-caps text-[13px] text-ink">What happens next</h3>
+        <p className="mt-2">You receive a reference as soon as you send the form. A specialist then replies personally, by email or telephone.</p>
+      </div>
+      <div>
+        <h3 className="title-caps text-[13px] text-ink">Enquiries only</h3>
+        <p className="mt-2">Nothing is booked or charged through this form. Please keep to one subject per enquiry.</p>
+      </div>
+    </div>
+  );
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />
       <Hero />
+      <div className="container-rl">
+        <FactCard overlap facts={HOME_FACTS} />
+      </div>
 
-      {/* Six verticals */}
-      <section className="container-rl py-20 md:py-28">
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="eyebrow">The marketplace</p>
-            <h2 className="display mt-4 text-4xl md:text-6xl">
-              <T k="section.verticals" />
-            </h2>
-          </div>
-          <div className="rule md:mb-4" />
-        </div>
-        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {VERTICALS.map((vertical, index) => (
-            <Link
-              key={vertical.slug}
-              href={`/${vertical.slug}`}
-              className={`group relative isolate flex min-h-[19rem] flex-col justify-end overflow-hidden bg-night-raised p-7 text-white ${[0, 3, 4].includes(index) ? 'lg:col-span-2' : ''}`}
-            >
-              <img
-                src={imageUrl(vertical.image, [0, 3, 4].includes(index) ? 1400 : 900)}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                className="absolute inset-0 -z-20 h-full w-full object-cover transition-transform duration-[1400ms] ease-out group-hover:scale-105"
-              />
-              <span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-night via-night/35 to-transparent" />
-              <span className="eyebrow text-burgundy-glow">
-                {counts[vertical.slug] ? `${counts[vertical.slug]} listed` : vertical.singular}
-              </span>
-              <span className="mt-2 font-serif text-4xl leading-none">
-                <T k={`nav.${vertical.slug}` as TranslationKey} />
-              </span>
-              <span className="mt-3 flex items-center justify-between gap-4 text-sm text-white/70">
-                {vertical.blurb}
-                <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-white transition-transform group-hover:translate-x-1 rtl:rotate-180" />
-              </span>
+      <HomeSection labelledBy="home-categories" rule={false}>
+        <SectionTitle
+          id="home-categories"
+          title="Featured categories"
+          action={
+            <Link href="/search" className="link-arrow">
+              Search the marketplace
+              {arrow}
             </Link>
+          }
+        />
+        <div className="mt-10 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+          {HOME_CATEGORIES.map((tile) => (
+            <CategoryTile
+              key={tile.href}
+              href={tile.href}
+              image={tile.image}
+              title={<T k={tile.labelKey} />}
+              caption={tile.caption}
+              aspect="aspect-[3/2]"
+              sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+            />
           ))}
         </div>
-      </section>
+      </HomeSection>
 
-      {/* Featured collection */}
-      <section className="bg-mist py-20 md:py-28">
-        <div className="container-rl">
-          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <div>
-              <p className="eyebrow">
-                <T k="section.featured_sub" />
-              </p>
-              <h2 className="display mt-4 text-4xl md:text-6xl">
-                <T k="section.featured" />
-              </h2>
-            </div>
-            <Link href="/search" className="btn btn-secondary self-start md:self-auto">
-              <T k="section.view_all" />
-              <ArrowRight aria-hidden="true" className="h-4 w-4 rtl:rotate-180" />
-            </Link>
-          </div>
-          <div className="mt-12">
-            <ListingGrid listings={featured} eagerCount={3} />
-          </div>
-        </div>
-      </section>
-
-      {/* Live auctions */}
       {auctions.length > 0 && (
-        <section className="container-rl py-20 md:py-28">
-          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <div>
-              <p className="eyebrow">
-                <T k="section.auctions_sub" />
-              </p>
-              <h2 className="display mt-4 text-4xl md:text-6xl">
-                <T k="section.auctions" />
-              </h2>
-            </div>
-            <Link href="/auctions" className="btn btn-secondary self-start md:self-auto">
-              <T k="nav.auctions" />
-              <ArrowRight aria-hidden="true" className="h-4 w-4 rtl:rotate-180" />
-            </Link>
-          </div>
-          <div className="mt-12">
+        <HomeSection labelledBy="home-auctions">
+          <SectionTitle
+            id="home-auctions"
+            title={<T k="section.auctions" />}
+            intro="The soonest to close come first. A bid in the closing minutes extends the sale."
+            action={
+              <Link href="/auctions" className="link-arrow">
+                <T k="section.view_all" />
+                {arrow}
+              </Link>
+            }
+          />
+          <div className="mt-10">
             <ListingGrid listings={auctions} />
           </div>
-        </section>
+        </HomeSection>
+      )}
+
+      {featured.length > 0 && (
+        <HomeSection labelledBy="home-featured">
+          <SectionTitle
+            id="home-featured"
+            title={<T k="section.featured" />}
+            action={
+              <Link href="/search" className="link-arrow">
+                <T k="section.view_all" />
+                {arrow}
+              </Link>
+            }
+          />
+          <div className="mt-10">
+            <ListingGrid listings={featured} />
+          </div>
+        </HomeSection>
       )}
 
       {sponsor && (
-        <section className="container-rl pb-20 md:pb-28">
+        <div className="container-rl pb-16 md:pb-24">
           <SponsorBanner sponsor={sponsor} placement="home" />
-        </section>
+        </div>
       )}
 
-      {/* How it works */}
-      <section className="theme-night bg-night py-20 text-white md:py-28">
-        <div className="container-rl">
-          <p className="eyebrow">Verified & private</p>
-          <h2 className="display mt-4 max-w-3xl text-4xl md:text-6xl">
-            <T k="section.how" />
-          </h2>
-          <div className="mt-14 grid gap-px bg-white/10 md:grid-cols-3">
-            {[
-              {
-                icon: FileLock2,
-                title: 'Curated inventory & private deal rooms',
-                text: 'Dealers are vetted and every listing is moderated before it is published. Floor plans, provenance files and survey summaries are released in a private deal room when you register your interest.',
-              },
-              {
-                icon: Gavel,
-                title: 'Live auctions & multi-currency pricing',
-                text: `Prices convert to your currency at the live rate. Buy outright, place a refundable hold deposit, or bid in a timed auction with a ${Math.round(FEES.auctionPremiumRate * 100)}% winning bidder premium and anti-sniping extensions.`,
-              },
-              {
-                icon: Headset,
-                title: 'Specialist concierge & jet charter',
-                text: `Each enquiry receives a reference and is protected for ${FEES.protectionMonths} months. Our concierge introduces you to the specialist and arranges the charter, FX and insurance around your purchase.`,
-              },
-            ].map(({ icon: Icon, title, text }) => (
-              <div key={title} className="bg-night p-8 md:p-10">
-                <Icon aria-hidden="true" className="h-8 w-8 text-burgundy" strokeWidth={1.25} />
-                <h3 className="mt-8 font-serif text-[1.7rem] leading-tight">{title}</h3>
-                <p className="mt-4 text-[15px] leading-relaxed text-white/65">{text}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Concierge */}
-      <section className="container-rl py-20 md:py-28">
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="eyebrow">Beyond the purchase</p>
-            <h2 className="display mt-4 text-4xl md:text-6xl">
-              <T k="section.concierge" />
-            </h2>
-          </div>
-          <Link href="/concierge" className="btn btn-secondary self-start md:self-auto">
-            <T k="section.view_all" />
-            <ArrowRight aria-hidden="true" className="h-4 w-4 rtl:rotate-180" />
+      <HomeSection labelledBy="home-private-office">
+        <ImageTextPanel
+          image={PRIVATE_OFFICE_IMAGE}
+          imageAlt="A quiet study with a writing desk, a globe and a library ladder"
+          label="Beyond the purchase"
+          title={<span id="home-private-office">The Private Office</span>}
+          aspect="aspect-[3/2]"
+        >
+          <p>
+            One desk arranges what surrounds an acquisition: a private jet or yacht charter, the search for a particular piece, the currency
+            transfer, the insurance and, where it applies, advice on residency.
+          </p>
+          <p>Every enquiry receives a reference straight away, and a specialist replies personally.</p>
+          <Link href="/concierge" className="link-arrow">
+            Discover the Private Office
+            {arrow}
           </Link>
+          <p className="border-t border-line pt-5">
+            Membership comes in three tiers: {MEMBERSHIP_TIERS.slice(0, -1).join(', ')} and {MEMBERSHIP_TIERS[MEMBERSHIP_TIERS.length - 1]}. It is
+            a demonstration and is not yet available.{' '}
+            <Link href="/membership" className="link-arrow">
+              Explore membership
+              {arrow}
+            </Link>
+          </p>
+        </ImageTextPanel>
+      </HomeSection>
+
+      <HomeSection labelledBy="home-stays">
+        <SectionTitle id="home-stays" title="Stays, dining and experiences" intro="Introduced through independent partners, and arranged on enquiry." />
+        <div className="mt-10 grid gap-x-6 gap-y-12 md:grid-cols-3">
+          {HOME_TRIPTYCH.map((tile) => (
+            <div key={tile.href}>
+              <CategoryTile
+                href={tile.href}
+                image={tile.image}
+                title={<T k={tile.labelKey} />}
+                caption={tile.caption}
+                aspect="aspect-[4/5]"
+                sizes="(min-width: 768px) 33vw, 100vw"
+              />
+              {tile.href === '/dining' && (
+                <Link href="/awards" className="link-arrow mt-1">
+                  How we rate: the RequestLuxury Awards
+                  {arrow}
+                </Link>
+              )}
+            </div>
+          ))}
         </div>
-        <div className="mt-12 grid gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
-          {CONCIERGE_SERVICES.filter((service) => service.inNav)
-            .slice(0, 6)
-            .map((service) => (
-              <Link key={service.slug} href={`/concierge/${service.slug}`} className="group bg-surface p-8 transition-colors hover:bg-mist">
-                <p className="eyebrow">{service.eyebrow}</p>
-                <h3 className="mt-3 font-serif text-[1.7rem] leading-tight text-ink">{service.navLabel}</h3>
-                <p className="mt-3 text-sm leading-relaxed text-slate">{service.summary}</p>
-                <span className="mt-6 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-burgundy">
-                  Enquire
-                  <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1 rtl:rotate-180" />
+        <p className="mt-10 max-w-3xl text-sm leading-relaxed text-slate">
+          RequestLuxury acts only as an introducer for stays, dining and experiences. Each one is supplied by an independent partner, who is
+          responsible for it. We take enquiries, never payment.
+        </p>
+      </HomeSection>
+
+      {stories.length > 0 && (
+        <HomeSection labelledBy="home-journal">
+          <SectionTitle
+            id="home-journal"
+            title={<T k="nav.journal" />}
+            action={
+              <Link href="/journal" className="link-arrow">
+                All stories
+                {arrow}
+              </Link>
+            }
+          />
+          <div className="mt-10 grid border-t border-line md:grid-cols-2 md:divide-x md:divide-line rtl:md:divide-x-reverse">
+            {stories.map((story) => (
+              <Link
+                key={story.slug}
+                href={`/journal/${story.slug}`}
+                className="group block border-b border-line py-8 md:border-b-0 md:px-10 md:first:ps-0 md:last:pe-0"
+              >
+                {/* Plain metadata, not an italic label: the spec allows one italic label per section at most. */}
+                <span className="block text-[11px] font-medium uppercase tracking-[0.18em] text-slate rtl:tracking-normal">{story.category}</span>
+                <h3 className="display mt-3 text-3xl text-ink transition-colors group-hover:text-burgundy md:text-[2.1rem]">{story.title}</h3>
+                <p className="mt-4 text-[15px] leading-relaxed text-slate">{story.excerpt}</p>
+                <span className="link-arrow mt-4">
+                  Read the story
+                  {arrow}
                 </span>
               </Link>
             ))}
-        </div>
-      </section>
+          </div>
+        </HomeSection>
+      )}
 
-      {/* Dealers */}
-      <section className="bg-mist">
-        <div className="container-rl grid gap-10 py-20 md:grid-cols-[1.3fr_1fr] md:items-center md:py-24">
-          <div>
-            <p className="eyebrow">For dealers, brokers & agencies</p>
-            <h2 className="display mt-4 text-4xl md:text-5xl">List your inventory as a Founding Partner, free.</h2>
-            <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-slate">
-              Syndicate your stock by form, CSV or XML feed and receive qualified, registered introductions. Or commission a custom
-              showroom site with an AI WhatsApp assistant, built in five days for £{FEES.showroomPriceGbp.toLocaleString('en-GB')}.
-            </p>
-          </div>
-          <div className="flex flex-col gap-3 sm:flex-row md:justify-end">
-            <Link href="/sell-with-us" className="btn btn-primary">
-              <T k="nav.sell" />
-            </Link>
-            <Link href="/sell-with-us#showroom" className="btn btn-secondary">
-              Custom showroom
-            </Link>
-          </div>
-        </div>
-      </section>
+      <HomeSection labelledBy="home-request">
+        <SectionTitle
+          id="home-request"
+          label="Private Office"
+          title="Request information"
+          display="Tell us what you are looking for"
+          intro="Leave your details and a specialist from the Private Office will reply personally."
+        />
+        <RequestInformationForm
+          service="private_office"
+          source="home"
+          interests={REQUEST_INTERESTS}
+          idPrefix="home-rif"
+          aside={requestAside}
+          className="mt-12"
+        />
+      </HomeSection>
     </>
   );
 }

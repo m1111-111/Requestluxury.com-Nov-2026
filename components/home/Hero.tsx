@@ -1,28 +1,31 @@
+import { SectionLabel } from '@/components/ui/SectionLabel';
 import { T } from '@/components/ui/T';
-import { imageUrl } from '@/lib/images';
+import { imageSrcSet, imageUrl } from '@/lib/images';
 import { CommandBar } from './CommandBar';
 import { HowItWorksButton } from './HowItWorksButton';
-
-const POSTER = 'https://images.unsplash.com/photo-1757356657991-c3fd6e2e812e?auto=format&fit=crop&w=2000&q=70';
+import { HERO_CAPTION, HERO_IMAGE, HERO_SUBTITLE } from './home-content';
 
 /**
- * Hero with the brand film as a muted background loop. The loop plays as soon as
- * /public/videos/requestluxury-hero.mp4 exists; until then a still poster over the
- * night gradient is shown.
+ * Home hero: a full-bleed photograph (or the brand film as a muted loop) with a centred serif
+ * headline, a short subline, the search bar and a caption naming the photograph as a demonstration
+ * listing. It follows the PageHero design (components/ui/PageHero.tsx) and adds the optional video,
+ * which PageHero does not support:
+ *   NEXT_PUBLIC_HERO_VIDEO       muted background loop (or public/videos/requestluxury-hero.mp4)
+ *   NEXT_PUBLIC_EXPLAINER_VIDEO  "Watch the film" button (or public/videos/requestluxury-explainer.mp4)
+ * Leaves room at the bottom for the FactCard that overlaps it (see app/(site)/page.tsx).
  */
 export function Hero() {
   const heroVideo = process.env.NEXT_PUBLIC_HERO_VIDEO || '';
   const explainerVideo = process.env.NEXT_PUBLIC_EXPLAINER_VIDEO || '';
 
   return (
-    <section className="relative isolate overflow-hidden bg-night text-white">
-      <div aria-hidden="true" className="hero-poster absolute inset-0 -z-30" />
+    <section aria-labelledby="home-hero-title" className="relative isolate flex min-h-[86vh] flex-col overflow-hidden bg-night text-white">
       {heroVideo ? (
         <video
           aria-hidden="true"
           className="absolute inset-0 -z-20 h-full w-full object-cover"
           src={heroVideo}
-          poster={imageUrl(POSTER, 1600, 60)}
+          poster={imageUrl(HERO_IMAGE, 1600, 70)}
           autoPlay
           muted
           loop
@@ -31,42 +34,41 @@ export function Hero() {
         />
       ) : (
         <img
-          aria-hidden="true"
           alt=""
-          src={imageUrl(POSTER, 1600, 60)}
-          srcSet={`${imageUrl(POSTER, 900, 60)} 900w, ${imageUrl(POSTER, 1600, 60)} 1600w, ${imageUrl(POSTER, 2400, 60)} 2400w`}
+          src={imageUrl(HERO_IMAGE, 1600, 70)}
+          srcSet={imageSrcSet(HERO_IMAGE, [900, 1600, 2400])}
           sizes="100vw"
+          loading="eager"
           fetchPriority="high"
-          className="absolute inset-0 -z-20 h-full w-full object-cover opacity-55"
+          decoding="async"
+          className="absolute inset-0 -z-20 h-full w-full object-cover"
         />
       )}
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-b from-night/80 via-night/45 to-night" />
-      <div aria-hidden="true" className="hero-lines absolute inset-0 -z-10 opacity-60" />
+      {/* Darker than PageHero's veil: the photograph is bright and the search bar sits on it. */}
+      <span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-b from-night/65 via-night/40 to-night/80" />
 
-      <div className="container-rl pb-12 pt-20 md:pt-28 lg:pt-36">
-        <div className="max-w-4xl animate-fade-up">
-          <p className="eyebrow text-burgundy-glow">
+      <div className="container-rl flex flex-1 flex-col justify-center pb-10 pt-20 md:pt-28">
+        <div className="mx-auto max-w-4xl animate-fade-up text-center">
+          <SectionLabel tone="on-image" className="mb-4">
             <T k="hero.eyebrow" />
-          </p>
-          <h1 className="display mt-6 text-[2.9rem] sm:text-6xl lg:text-[5.4rem]">
+          </SectionLabel>
+          <h1 id="home-hero-title" className="display text-[2.6rem] sm:text-6xl lg:text-[4.75rem]">
             <T k="hero.title" />
           </h1>
-          <p className="mt-7 max-w-2xl text-base leading-relaxed text-white/75 md:text-lg">
-            <T k="hero.subtitle" />
-          </p>
-          <div className="mt-10">
-            <HowItWorksButton videoSrc={explainerVideo} />
-          </div>
+          <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-white/85 md:text-lg">{HERO_SUBTITLE}</p>
+          {explainerVideo && (
+            <div className="mt-8 flex justify-center">
+              <HowItWorksButton videoSrc={explainerVideo} />
+            </div>
+          )}
         </div>
 
-        <div className="mt-14 md:mt-20">
+        <div className="mx-auto mt-10 w-full max-w-5xl text-start md:mt-14">
           <CommandBar />
         </div>
-
-        <p className="mt-8 text-center text-[11px] uppercase tracking-[0.3em] text-white/45">
-          London · Geneva · Dubai · Monaco · New York
-        </p>
       </div>
+
+      <p className="container-rl pb-24 text-center text-[11px] uppercase tracking-[0.28em] text-white/80 md:pb-32 rtl:tracking-normal">{HERO_CAPTION}</p>
     </section>
   );
 }
