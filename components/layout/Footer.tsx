@@ -1,81 +1,53 @@
 import Link from 'next/link';
 import { T } from '@/components/ui/T';
-import { CONCIERGE_SERVICES } from '@/lib/concierge';
-import { SITE, VERTICALS } from '@/lib/constants';
-import type { TranslationKey } from '@/lib/i18n';
+import { SITE } from '@/lib/constants';
+import { FOOTER_COLUMNS } from '@/lib/navigation';
 import { Logo } from './Logo';
 
+/**
+ * Site footer on the night background (theme-night), with the four columns of
+ * docs/REDESIGN_DEC2026_SPEC.md section 3. No newsletter line: there is no working route for one.
+ */
 export function Footer() {
   const year = new Date().getUTCFullYear();
-  const link = 'block py-1.5 text-sm text-white/70 transition-colors hover:text-gold';
+  const link = 'inline-flex min-h-9 items-center text-sm text-slate transition-colors hover:text-ink';
   return (
-    <footer className="no-print bg-obsidian text-white">
-      <div className="container-rl grid gap-12 py-16 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+    <footer className="theme-night no-print border-t border-line">
+      <div className="container-rl grid gap-12 py-16 md:grid-cols-2 md:py-20 lg:grid-cols-[1.3fr_1fr_1fr_1fr_1fr]">
         <div>
-          <Logo tone="light" />
-          <p className="mt-6 max-w-sm text-sm leading-relaxed text-white/65">
+          <Logo compact />
+          <p className="mt-6 max-w-xs text-sm leading-relaxed text-slate">
             <T k="footer.blurb" />
           </p>
-          <a href={`mailto:${SITE.conciergeEmail}`} className="mt-6 inline-block text-sm text-gold hover:text-gold-light">
+          <a href={`mailto:${SITE.conciergeEmail}`} className="link-arrow mt-4 normal-case tracking-normal">
             {SITE.conciergeEmail}
           </a>
         </div>
-        <nav aria-label="Marketplace">
-          <p className="eyebrow eyebrow-light mb-4">
-            <T k="footer.marketplace" />
-          </p>
-          {VERTICALS.map((vertical) => (
-            <Link key={vertical.slug} href={`/${vertical.slug}`} className={link}>
-              <T k={`nav.${vertical.slug}` as TranslationKey} />
-            </Link>
-          ))}
-          <Link href="/auctions" className={link}>
-            <T k="nav.auctions" />
-          </Link>
-        </nav>
-        <nav aria-label="Concierge">
-          <p className="eyebrow eyebrow-light mb-4">
-            <T k="nav.concierge" />
-          </p>
-          {CONCIERGE_SERVICES.map((service) => (
-            <Link key={service.slug} href={`/concierge/${service.slug}`} className={link}>
-              {service.navLabel}
-            </Link>
-          ))}
-          <Link href="/stays" className={link}>
-            Villas, chalets and cottages
-          </Link>
-        </nav>
-        <nav aria-label="Company">
-          <p className="eyebrow eyebrow-light mb-4">
-            <T k="footer.company" />
-          </p>
-          <Link href="/sell-with-us" className={link}>
-            <T k="nav.sell" />
-          </Link>
-          <Link href="/journal" className={link}>
-            <T k="nav.journal" />
-          </Link>
-          <Link href="/buyer-protection" className={link}>
-            <T k="footer.protection" />
-          </Link>
-          <Link href="/contact" className={link}>
-            <T k="footer.contact" />
-          </Link>
-          <Link href="/terms" className={link}>
-            <T k="footer.terms" />
-          </Link>
-          <Link href="/privacy" className={link}>
-            <T k="footer.privacy" />
-          </Link>
-        </nav>
+        {FOOTER_COLUMNS.map((column) => (
+          <nav key={column.heading} aria-labelledby={`footer-${column.heading.replace('.', '-')}`}>
+            <h2 id={`footer-${column.heading.replace('.', '-')}`} className="title-caps mb-4 text-xs text-ink">
+              <T k={column.heading} />
+            </h2>
+            <ul>
+              {column.links.map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href} className={link}>
+                    <T k={item.key} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
       </div>
-      <div className="border-t border-white/10">
-        <div className="container-rl flex flex-col gap-2 py-6 text-xs text-white/50 md:flex-row md:items-center md:justify-between">
-          <p>
+      <div className="border-t border-line">
+        <div className="container-rl flex flex-col gap-2 py-6 text-xs leading-relaxed text-slate md:flex-row md:items-center md:justify-between md:gap-8">
+          <p className="shrink-0">
             © {year} RequestLuxury. <T k="footer.rights" />
           </p>
-          <p>Prices are shown in your chosen currency at indicative rates. Listings marked “Showcase” are illustrative.</p>
+          <p className="md:text-end">
+            <T k="footer.note" />
+          </p>
         </div>
       </div>
     </footer>

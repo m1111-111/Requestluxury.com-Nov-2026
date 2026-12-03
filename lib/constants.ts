@@ -5,7 +5,7 @@ export const SITE = {
   url: (process.env.NEXT_PUBLIC_SITE_URL || 'https://requestluxury.com').replace(/\/+$/, ''),
   tagline: 'A World Beyond',
   description:
-    'A global luxury marketplace and private auction house for residences, supercars, yachts, aviation, horology and jewelry, with a private concierge for charter, sourcing and relocation.',
+    'A global luxury marketplace and private auction house for residences, motor cars, yachts, aviation, watches and jewellery, with a Private Office for charter, sourcing and relocation.',
   conciergeEmail: 'concierge@requestluxury.com',
   /** Digits only, international format. Empty when not configured. */
   whatsapp: (process.env.NEXT_PUBLIC_CONCIERGE_WHATSAPP || '').replace(/\D/g, ''),
@@ -37,8 +37,8 @@ export const VERTICALS: VerticalInfo[] = [
   },
   {
     slug: 'supercars',
-    label: 'Supercars',
-    singular: 'Supercar',
+    label: 'Motor Cars',
+    singular: 'Motor car',
     priceFloorUsd: 50_000,
     blurb: 'Modern hypercars and concours classics',
     intro:
@@ -67,7 +67,7 @@ export const VERTICALS: VerticalInfo[] = [
   },
   {
     slug: 'horology',
-    label: 'Horology',
+    label: 'Watches',
     singular: 'Timepiece',
     priceFloorUsd: 5_000,
     blurb: 'Authenticated watches, bought or bid',
@@ -77,7 +77,7 @@ export const VERTICALS: VerticalInfo[] = [
   },
   {
     slug: 'jewelry',
-    label: 'Jewelry',
+    label: 'Jewellery',
     singular: 'Jewel',
     priceFloorUsd: 5_000,
     blurb: 'Certified stones and signed pieces',

@@ -1,18 +1,26 @@
 import Link from 'next/link';
 
-/** Wordmark with the gold "R" emblem. `tone` picks the colour for light or dark surfaces. */
+/**
+ * The REQUESTLUXURY wordmark: thin, widely spaced capitals, no emblem.
+ *   tone      'dark' (default) uses the theme ink colour (navy-black by day, pearl in the night theme);
+ *             'light' is plain white, for photographs and other fixed dark surfaces.
+ *   compact   smaller size, for the admin sidebar and narrow bars.
+ */
 export function Logo({ tone = 'dark', compact = false, className = '' }: { tone?: 'dark' | 'light'; compact?: boolean; className?: string }) {
-  const text = tone === 'light' ? 'text-white' : 'text-obsidian';
+  const colour = tone === 'light' ? 'text-white' : 'text-ink';
+  // Below 640px the size follows the screen width (3.2vw, 10.5-17px) so the wordmark never runs into
+  // the menu, search and saved buttons, down to a 320px-wide phone.
+  const size = compact
+    ? 'text-[0.95rem] tracking-[0.34em] -me-[0.34em]'
+    : 'text-[clamp(0.66rem,3.2vw,1.05rem)] tracking-[0.2em] -me-[0.2em] sm:text-[1.3rem] sm:tracking-[0.46em] sm:-me-[0.46em]';
   return (
-    <Link href="/" aria-label="RequestLuxury home" className={`group inline-flex items-center gap-3 ${className}`}>
-      <span
-        aria-hidden="true"
-        className="flex h-9 w-9 items-center justify-center border border-gold font-serif text-xl leading-none text-gold transition-colors group-hover:bg-gold group-hover:text-obsidian"
-      >
-        R
-      </span>
-      <span dir="ltr" className={`font-serif leading-none ${compact ? 'text-[1.02rem] tracking-[0.16em]' : 'text-[1.35rem] tracking-[0.22em]'} ${text}`}>
-        REQUEST<span className="text-gold">LUXURY</span>
+    <Link
+      href="/"
+      aria-label="RequestLuxury home"
+      className={`inline-flex min-h-11 items-center transition-opacity hover:opacity-75 ${colour} ${className}`.trim()}
+    >
+      <span dir="ltr" className={`font-sans font-light uppercase leading-none ${size}`}>
+        RequestLuxury
       </span>
     </Link>
   );
