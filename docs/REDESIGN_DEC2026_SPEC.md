@@ -1,5 +1,19 @@
 # RequestLuxury redesign, December 2026: build specification
 
+> **AMENDMENT, 3 Dec 2026 at 01:50 (it overrides anything below and anything in your stage prompt).**
+> Read `docs/REDESIGN_DEC2026_GEMINI.md` and follow its "Accepted" section. In short:
+> - Body font: **Jost**, not Plus Jakarta Sans. Prices, bids and countdowns use tabular figures.
+> - No grey section bands: white with hairlines.
+> - Home page:
+>   - **six** core category tiles, not 12;
+>   - **no awards strip**, only a small "How we rate" link under Dining;
+>   - Membership is a single line inside the Private Office panel, not its own block.
+>   - Follow the 7-section order in that file.
+> - Membership tiers are **Collector, Patron and Private**, not Access, Signature and Private.
+> - Experiences categories: Driving, Flying, On the Water, Wellbeing Retreats, Food & Wine, Adventure, Culture & Private Access, Occasions & Gifts.
+> - Detail-page notice: "Demonstration Listing: illustrative only and not offered for sale."
+> - Experiences and stays state that RequestLuxury acts only as an introducer.
+
 Branch: `redesign-dec-2026`, from `phase1-safety-money`. Not for launch. It is a demonstration that Mario can show friends on a vercel.app link.
 Demo database: Supabase project `requestluxury-demo-dec-2026` (ref `xynbkfxnsitarsweyhzr`, London). It holds Phase 1 `schema.sql` and `seed.sql` only; there is no real customer data. `.env.local` points at it. NEVER print, log, commit or copy the values in `.env.local`.
 
