@@ -141,10 +141,11 @@ describe('demonstration labels', () => {
     }
   });
 
-  it('DemoNotice starts with the label and names the subject', () => {
-    const html = renderToStaticMarkup(createElement(DemoNotice, { subject: 'venue' }, 'Ask the Private Office.'));
-    expect(html).toMatch(/^<p role="note"[^>]*><strong[^>]*>Demonstration Listing\.<\/strong> This venue is a sample/);
-    expect(html).toContain('Ask the Private Office.');
+  it('DemoNotice reads "Demonstration Listing: illustrative only and not offered for sale."', () => {
+    const html = renderToStaticMarkup(createElement(DemoNotice, null, 'Ask the Private Office.'));
+    const text = html.replace(/<[^>]+>/g, '');
+    expect(text.startsWith('Demonstration Listing: illustrative only and not offered for sale. Ask the Private Office.')).toBe(true);
+    expect(html).toMatch(/^<p role="note"/);
   });
 });
 

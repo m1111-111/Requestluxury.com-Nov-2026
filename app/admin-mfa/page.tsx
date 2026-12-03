@@ -27,7 +27,7 @@ export default async function AdminMfaPage({ searchParams }: { searchParams: Pro
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-mist px-4 py-16">
-      <div className="w-full max-w-md border border-line bg-white p-6 shadow-card md:p-8">
+      <div className="w-full max-w-md border border-line bg-white p-6 md:p-8">
         <Logo compact />
         <p className="eyebrow mt-8">Admin</p>
         <h1 className="display mt-3 text-4xl text-ink">Two-step verification</h1>

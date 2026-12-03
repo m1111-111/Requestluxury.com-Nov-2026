@@ -25,7 +25,7 @@ export default function ConciergePage() {
       </section>
       <section className="container-rl grid gap-6 py-16 sm:grid-cols-2 md:py-24 lg:grid-cols-3">
         {CONCIERGE_SERVICES.map((service) => (
-          <Link key={service.slug} href={`/concierge/${service.slug}`} className="group flex flex-col bg-surface shadow-card transition-shadow duration-500 hover:shadow-float">
+          <Link key={service.slug} href={`/concierge/${service.slug}`} className="group flex flex-col border border-line bg-surface transition-colors duration-500 hover:border-burgundy">
             <div className="aspect-[16/10] overflow-hidden bg-night-raised">
               <img src={imageUrl(service.image, 800)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-[1200ms] group-hover:scale-105" />
             </div>

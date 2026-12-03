@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Cormorant_Garamond, Plus_Jakarta_Sans } from 'next/font/google';
+import { Cormorant_Garamond, Jost } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { PreferencesProvider } from '@/components/providers/PreferencesProvider';
 import { SITE } from '@/lib/constants';
@@ -15,10 +15,11 @@ const cormorant = Cormorant_Garamond({
   display: 'swap',
 });
 
-const jakarta = Plus_Jakarta_Sans({
+// Body and UI font (docs/REDESIGN_DEC2026_GEMINI.md, Accepted 1): Jost 300, 400 and 500 only.
+const jost = Jost({
   subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700'],
-  variable: '--font-jakarta',
+  weight: ['300', '400', '500'],
+  variable: '--font-jost',
   display: 'swap',
 });
 
@@ -53,7 +54,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const { rates } = await getRates();
   return (
-    <html lang="en" className={`${cormorant.variable} ${jakarta.variable}`}>
+    <html lang="en" className={`${cormorant.variable} ${jost.variable}`}>
       <body>
         <PreferencesProvider rates={rates}>{children}</PreferencesProvider>
       </body>

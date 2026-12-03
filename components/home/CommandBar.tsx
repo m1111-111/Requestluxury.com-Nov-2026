@@ -153,7 +153,7 @@ export function CommandBar() {
   );
 
   return (
-    <div className="bg-white text-ink shadow-float">
+    <div className="bg-white text-ink">
       <div role="tablist" aria-label="What would you like to do?" className="flex overflow-x-auto border-b border-line scrollbar-none">
         {tabs.map(({ id, label, icon: Icon }) => (
           <button

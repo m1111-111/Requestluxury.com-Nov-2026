@@ -2,8 +2,13 @@
 
 /*
  * RequestLuxury, December 2026: royal burgundy on white (docs/REDESIGN_DEC2026_SPEC.md section 2).
- * No beige anywhere: backgrounds are white or the cool grey "mist". Square corners, hairlines,
- * thin uppercase titles, Cormorant italic labels. Gold appears only inside the award images.
+ * No beige anywhere and no grey section bands: pages are white, with 1px "line" hairlines between
+ * sections. "mist" is only for input fills and small UI surfaces. Square corners, no drop shadows
+ * (except the soft one on the fact card that overlaps a hero), thin uppercase titles in Jost,
+ * Cormorant italic labels. Gold appears only inside the award images.
+ * Figures are tabular everywhere (body rule below), so prices, bids, counts and countdowns never jitter.
+ * Jost is loaded at 300, 400 and 500 only; font-synthesis-weight: none means font-semibold and
+ * font-bold render with the 500 face instead of a smeared fake bold.
  *
  * Night theme (watches, jewellery, footer, dark sections)
  *   Put class="theme-night" or data-theme="night" on a wrapper. Inside it the theme-aware tokens
@@ -43,11 +48,10 @@
   --color-line-strong: #858a99;
 
   --font-serif: var(--font-cormorant), "Cormorant Garamond", Georgia, "Times New Roman", serif;
-  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: var(--font-jost), "Jost", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  /* Almost no shadow: only the overlapping fact card and floating panels use one. */
+  /* The one shadow on the site: the fact card that overlaps a hero (components/ui/FactCard.tsx). */
   --shadow-card: 0 1px 2px rgb(14 18 32 / 0.04), 0 18px 40px -26px rgb(14 18 32 / 0.22);
-  --shadow-float: 0 24px 60px -28px rgb(14 18 32 / 0.35);
 
   --animate-fade-up: fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-fade-in: fade-in 0.4s ease both;
@@ -73,6 +77,8 @@
     font-family: var(--font-sans);
     font-size: 1rem;
     line-height: 1.6;
+    font-variant-numeric: tabular-nums;
+    font-synthesis-weight: none;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;

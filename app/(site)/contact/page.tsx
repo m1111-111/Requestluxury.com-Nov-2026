@@ -46,7 +46,7 @@ export default function ContactPage() {
           )}
         </ul>
       </div>
-      <div className="border border-line bg-surface p-6 shadow-card md:p-8">
+      <div className="border border-line bg-surface p-6 md:p-8">
         <LeadForm
           leadType="concierge_service"
           metadata={{ service: 'general-enquiry', source: 'contact-page' }}

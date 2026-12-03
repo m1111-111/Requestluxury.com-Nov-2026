@@ -57,7 +57,7 @@ export function Modal({
         aria-label={title}
         tabIndex={-1}
         data-rl-modal
-        className={`relative max-h-[92vh] w-full ${width} animate-fade-up overflow-y-auto border shadow-float outline-none ${surface}`}
+        className={`relative max-h-[92vh] w-full ${width} animate-fade-up overflow-y-auto border outline-none ${surface}`}
       >
         <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-line bg-canvas px-6 py-4">
           <h2 className="font-serif text-2xl leading-tight">{title}</h2>

@@ -162,7 +162,7 @@ export function ContactCard({ listing }: { listing: Listing }) {
   const amounts = listing.public_price_usd !== null ? directBuyAmounts(listing.public_price_usd, FEES.buyerServiceFeeRate, vatRate) : null;
 
   return (
-    <div className="border border-line bg-surface shadow-card">
+    <div className="border border-line bg-surface">
       <div className="p-6">
         {isAuction ? (
           <AuctionBox listing={listing} onSettle={() => beginCheckout('auction_settlement')} />

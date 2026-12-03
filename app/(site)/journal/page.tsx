@@ -17,7 +17,7 @@ export default function JournalPage() {
       <p className="eyebrow">The Journal</p>
       <h1 className="display mt-4 text-5xl md:text-7xl">Notes from the concierge desk</h1>
 
-      <Link href={`/journal/${lead.slug}`} className="group mt-14 grid overflow-hidden bg-surface shadow-card md:grid-cols-2">
+      <Link href={`/journal/${lead.slug}`} className="group mt-14 grid overflow-hidden border border-line bg-surface md:grid-cols-2">
         <div className="aspect-[16/10] overflow-hidden bg-night-raised md:aspect-auto">
           <img src={imageUrl(lead.image, 1200)} alt="" fetchPriority="high" className="h-full w-full object-cover transition-transform duration-[1200ms] group-hover:scale-105" />
         </div>
@@ -33,7 +33,7 @@ export default function JournalPage() {
 
       <div className="mt-10 grid gap-8 md:grid-cols-2">
         {rest.map((article) => (
-          <Link key={article.slug} href={`/journal/${article.slug}`} className="group flex flex-col bg-surface shadow-card">
+          <Link key={article.slug} href={`/journal/${article.slug}`} className="group flex flex-col border border-line bg-surface">
             <div className="aspect-[16/9] overflow-hidden bg-night-raised">
               <img src={imageUrl(article.image, 900)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-[1200ms] group-hover:scale-105" />
             </div>

@@ -28,7 +28,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           Sign in to bid in timed auctions, see documents released to verified buyers, manage your dealer inventory, and keep your enquiries in one place.
         </p>
       </div>
-      <div className="border border-line bg-surface p-6 shadow-card md:p-8">
+      <div className="border border-line bg-surface p-6 md:p-8">
         {message && (
           <p role="status" className="mb-6 border-s-2 border-burgundy bg-mist px-4 py-3 text-sm leading-relaxed text-ink">
             {message}

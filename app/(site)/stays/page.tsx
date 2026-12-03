@@ -95,7 +95,7 @@ export default function StaysPage() {
         </div>
 
         <aside className="lg:sticky lg:top-28 lg:self-start">
-          <div className="border border-line bg-surface p-6 shadow-card md:p-8">
+          <div className="border border-line bg-surface p-6 md:p-8">
             <p className="eyebrow">Stay enquiry</p>
             <h2 className="mb-6 mt-2 font-serif text-3xl text-ink">Tell us about the stay</h2>
             <LeadForm

@@ -91,7 +91,7 @@ export default async function ConciergeServicePage({ params }: PageProps) {
         </div>
 
         <aside className="lg:sticky lg:top-28 lg:self-start">
-          <div className="border border-line bg-surface p-6 shadow-card md:p-8">
+          <div className="border border-line bg-surface p-6 md:p-8">
             <p className="eyebrow">Request this service</p>
             <h2 className="mb-6 mt-2 font-serif text-3xl text-ink">Tell us what you need</h2>
             <LeadForm

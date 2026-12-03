@@ -47,7 +47,7 @@ export function ListingCard({ listing, eager = false }: { listing: Listing; eage
   }, []);
 
   return (
-    <article className="group/card flex h-full flex-col bg-surface shadow-card transition-shadow duration-500 hover:shadow-float">
+    <article className="group/card flex h-full flex-col border border-line bg-surface transition-colors duration-500 hover:border-burgundy">
       <div className="relative aspect-[4/3] overflow-hidden bg-night-raised">
         {images.length > 0 ? (
           <div

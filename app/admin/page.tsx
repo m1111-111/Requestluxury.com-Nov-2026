@@ -69,7 +69,7 @@ export default async function AdminOverviewPage() {
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {tiles.map((tile) => (
-          <Link key={tile.label} href={tile.href} className="group border border-line bg-white p-6 transition-shadow hover:shadow-card">
+          <Link key={tile.label} href={tile.href} className="group border border-line bg-white p-6 transition-colors hover:border-burgundy">
             <p className="label">{tile.label}</p>
             <p className={`mt-2 font-serif text-5xl ${tile.urgent && tile.value > 0 ? 'text-burgundy' : 'text-ink'}`}>{tile.value}</p>
             <p className="mt-3 flex items-center justify-between text-xs text-slate">
